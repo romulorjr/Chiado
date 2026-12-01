@@ -1,0 +1,62 @@
+[
+  {
+    "termoBusca": "Tempo Perdido Legião Urbana",
+    "respostaTitulo": "Tempo Perdido",
+    "respostaArtista": "Legião Urbana",
+    "aliases": ["tempo perdido", "legiao urbana", "legião"]
+  },
+  {
+    "termoBusca": "Garota de Ipanema Tom Jobim",
+    "respostaTitulo": "Garota de Ipanema",
+    "respostaArtista": "Tom Jobim",
+    "aliases": ["garota de ipanema", "the girl from ipanema", "tom jobim", "antonio carlos jobim", "jobim"]
+  },
+  {
+    "termoBusca": "País Tropical Jorge Ben Jor",
+    "respostaTitulo": "País Tropical",
+    "respostaArtista": "Jorge Ben Jor",
+    "aliases": ["pais tropical", "jorge ben", "jorge benjor", "ben jor"]
+  },
+  {
+    "termoBusca": "Evidências Chitãozinho & Xororó",
+    "respostaTitulo": "Evidências",
+    "respostaArtista": "Chitãozinho & Xororó",
+    "aliases": ["evidencias", "chitaozinho e xororo", "chitaozinho xororo", "chitaozinho"]
+  },
+  {
+    "termoBusca": "Exagerado Cazuza",
+    "respostaTitulo": "Exagerado",
+    "respostaArtista": "Cazuza",
+    "aliases": ["exagerado", "cazuza"]
+  },
+  {
+    "termoBusca": "Construção Chico Buarque",
+    "respostaTitulo": "Construção",
+    "respostaArtista": "Chico Buarque",
+    "aliases": ["construcao", "chico buarque", "chico"]
+  },
+  {
+    "termoBusca": "Ai Se Eu Te Pego Michel Teló",
+    "respostaTitulo": "Ai Se Eu Te Pego",
+    "respostaArtista": "Michel Teló",
+    "aliases": ["ai se eu te pego", "michel telo", "telo"]
+  },
+  {
+    "termoBusca": "Sozinho Caetano Veloso",
+    "respostaTitulo": "Sozinho",
+    "respostaArtista": "Caetano Veloso",
+    "aliases": ["sozinho", "caetano veloso", "caetano"]
+  },
+  {
+    "termoBusca": "Anunciação Alceu Valença",
+    "respostaTitulo": "Anunciação",
+    "respostaArtista": "Alceu Valença",
+    "aliases": ["anunciacao", "alceu valenca", "alceu"]
+  },
+  {
+    "termoBusca": "Show das Poderosas Anitta",
+    "respostaTitulo": "Show das Poderosas",
+    "respostaArtista": "Anitta",
+    "aliases": ["show das poderosas", "anitta"]
+  }
+]
