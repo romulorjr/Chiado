@@ -1,62 +1,82 @@
 [
   {
+    "id": "tempo-perdido-legiao-urbana",
     "termoBusca": "Tempo Perdido Legião Urbana",
     "respostaTitulo": "Tempo Perdido",
     "respostaArtista": "Legião Urbana",
+    "categoria": "Rock Nacional",
     "aliases": ["tempo perdido", "legiao urbana", "legião"]
   },
   {
+    "id": "garota-de-ipanema-tom-jobim",
     "termoBusca": "Garota de Ipanema Tom Jobim",
     "respostaTitulo": "Garota de Ipanema",
     "respostaArtista": "Tom Jobim",
+    "categoria": "MPB",
     "aliases": ["garota de ipanema", "the girl from ipanema", "tom jobim", "antonio carlos jobim", "jobim"]
   },
   {
+    "id": "pais-tropical-jorge-ben-jor",
     "termoBusca": "País Tropical Jorge Ben Jor",
     "respostaTitulo": "País Tropical",
     "respostaArtista": "Jorge Ben Jor",
+    "categoria": "MPB",
     "aliases": ["pais tropical", "jorge ben", "jorge benjor", "ben jor"]
   },
   {
+    "id": "evidencias-chitaozinho-e-xororo",
     "termoBusca": "Evidências Chitãozinho & Xororó",
     "respostaTitulo": "Evidências",
     "respostaArtista": "Chitãozinho & Xororó",
+    "categoria": "Sertanejo",
     "aliases": ["evidencias", "chitaozinho e xororo", "chitaozinho xororo", "chitaozinho"]
   },
   {
+    "id": "exagerado-cazuza",
     "termoBusca": "Exagerado Cazuza",
     "respostaTitulo": "Exagerado",
     "respostaArtista": "Cazuza",
+    "categoria": "Rock Nacional",
     "aliases": ["exagerado", "cazuza"]
   },
   {
+    "id": "construcao-chico-buarque",
     "termoBusca": "Construção Chico Buarque",
     "respostaTitulo": "Construção",
     "respostaArtista": "Chico Buarque",
+    "categoria": "MPB",
     "aliases": ["construcao", "chico buarque", "chico"]
   },
   {
+    "id": "ai-se-eu-te-pego-michel-telo",
     "termoBusca": "Ai Se Eu Te Pego Michel Teló",
     "respostaTitulo": "Ai Se Eu Te Pego",
     "respostaArtista": "Michel Teló",
+    "categoria": "Sertanejo",
     "aliases": ["ai se eu te pego", "michel telo", "telo"]
   },
   {
+    "id": "sozinho-caetano-veloso",
     "termoBusca": "Sozinho Caetano Veloso",
     "respostaTitulo": "Sozinho",
     "respostaArtista": "Caetano Veloso",
+    "categoria": "MPB",
     "aliases": ["sozinho", "caetano veloso", "caetano"]
   },
   {
+    "id": "anunciacao-alceu-valenca",
     "termoBusca": "Anunciação Alceu Valença",
     "respostaTitulo": "Anunciação",
     "respostaArtista": "Alceu Valença",
+    "categoria": "MPB",
     "aliases": ["anunciacao", "alceu valenca", "alceu"]
   },
   {
+    "id": "show-das-poderosas-anitta",
     "termoBusca": "Show das Poderosas Anitta",
     "respostaTitulo": "Show das Poderosas",
     "respostaArtista": "Anitta",
+    "categoria": "Pop",
     "aliases": ["show das poderosas", "anitta"]
   }
 ]

@@ -1,8 +1,23 @@
+export const CATEGORIAS = [
+  "MPB",
+  "Rock Nacional",
+  "Sertanejo",
+  "Funk",
+  "Trap",
+  "Pop",
+] as const;
+
+export type Categoria = (typeof CATEGORIAS)[number];
+
 /** Item de data/musicas.json */
 export interface MusicaCadastrada {
+  /** Slug estável "titulo-artista"; é o que circula entre cliente e servidor */
+  id: string;
   termoBusca: string;
   respostaTitulo: string;
   respostaArtista: string;
+  categoria: Categoria;
+  /** Termos extras de busca no autocomplete; não afetam a vitória */
   aliases: string[];
 }
 
