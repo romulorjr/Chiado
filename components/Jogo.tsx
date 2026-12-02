@@ -9,6 +9,7 @@ import {
   TRECHOS_SEGUNDOS,
   desistir,
   estadoInicial,
+  formatarSegundos,
   etapaAtual,
   registrarTentativa,
   segundosLiberados,
@@ -199,7 +200,7 @@ export default function Jogo() {
                 disabled={enviando}
                 className="underline-offset-4 hover:text-neutral-200 hover:underline disabled:opacity-50"
               >
-                Pular (+{TRECHOS_SEGUNDOS[etapa + 1] - TRECHOS_SEGUNDOS[etapa]}s)
+                Pular (+{formatarSegundos(TRECHOS_SEGUNDOS[etapa + 1] - TRECHOS_SEGUNDOS[etapa])})
               </button>
             )}
             <button

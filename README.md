@@ -2,14 +2,15 @@
 
 Jogo diário de adivinhação de músicas brasileiras, inspirado no [Songless](https://songless.info).
 
-Todo dia (pela data UTC) há uma música secreta, a mesma para todos. Você ouve 1s e tenta acertar o título. Cada erro ou pulo libera mais do trecho: 1s → 3s → 6s → 12s.
+Todo dia (pela data UTC) há uma música secreta, a mesma para todos. Você ouve 0,5s e tenta acertar o título. Cada erro ou pulo libera mais do trecho: 0,5s → 1s → 2s → 5s → 10s. O trecho sempre começa do início da música.
 
 | Tentativa | Trecho | Pontos |
 |-----------|--------|--------|
-| 1         | 1s     | 100    |
-| 2         | 3s     | 70     |
-| 3         | 6s     | 40     |
-| 4         | 12s    | 20     |
+| 1         | 0,5s   | 100    |
+| 2         | 1s     | 80     |
+| 3         | 2s     | 60     |
+| 4         | 5s     | 40     |
+| 5         | 10s    | 20     |
 
 ## Rodando localmente
 

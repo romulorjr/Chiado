@@ -1,16 +1,24 @@
 import type { EstadoJogo, Tentativa } from "./tipos";
 
 /** Duração (em segundos) do trecho liberado em cada etapa */
-export const TRECHOS_SEGUNDOS = [1, 3, 6, 12] as const;
+export const TRECHOS_SEGUNDOS = [0.5, 1, 2, 5, 10] as const;
 
 /** Pontos ganhos ao acertar em cada etapa (mesmo índice de TRECHOS_SEGUNDOS) */
-export const PONTOS_POR_ETAPA = [100, 70, 40, 20] as const;
+export const PONTOS_POR_ETAPA = [100, 80, 60, 40, 20] as const;
 
 export const TOTAL_ETAPAS = TRECHOS_SEGUNDOS.length;
 
 /** Primeiro dia do jogo (desafio #1), em UTC */
 const INICIO_JOGO_UTC = Date.UTC(2026, 11, 1);
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
+
+/** Segundos no formato brasileiro: 0.5 -> "0,5s", 2 -> "2s" */
+export function formatarSegundos(segundos: number, casas?: number): string {
+  const opcoes = casas === undefined
+    ? { maximumFractionDigits: 1 }
+    : { minimumFractionDigits: casas, maximumFractionDigits: casas };
+  return `${segundos.toLocaleString("pt-BR", opcoes)}s`;
+}
 
 /** Data UTC atual no formato YYYY-MM-DD */
 export function dataUTC(agora: Date = new Date()): string {
