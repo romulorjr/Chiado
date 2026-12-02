@@ -34,17 +34,6 @@ export function normalizar(texto: string): string {
     .trim();
 }
 
-/** Aceita o título, o artista ou qualquer alias (ignorando acentos e caixa) */
-export function palpiteCorreto(
-  palpite: string,
-  musica: { titulo: string; artista: string; aliases: string[] },
-): boolean {
-  const p = normalizar(palpite);
-  if (!p) return false;
-  const aceitos = [musica.titulo, musica.artista, ...musica.aliases].map(normalizar);
-  return aceitos.includes(p);
-}
-
 /** Etapa atual (0 a TOTAL_ETAPAS - 1): cada erro ou pulo avança uma etapa */
 export function etapaAtual(tentativas: Tentativa[]): number {
   const falhas = tentativas.filter((t) => t.tipo !== "acerto").length;
@@ -77,4 +66,10 @@ export function registrarTentativa(
   if (tentativa.tipo === "acerto") status = "venceu";
   else if (tentativas.length >= TOTAL_ETAPAS) status = "perdeu";
   return { ...estado, tentativas, status };
+}
+
+/** Encerra o jogo sem acerto (botão "Desistir") */
+export function desistir(estado: EstadoJogo): EstadoJogo {
+  if (estado.status !== "jogando") return estado;
+  return { ...estado, status: "perdeu" };
 }

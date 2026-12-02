@@ -6,13 +6,13 @@ import { TRECHOS_SEGUNDOS } from "@/lib/jogo";
 const DURACAO_MAXIMA = TRECHOS_SEGUNDOS[TRECHOS_SEGUNDOS.length - 1];
 
 interface PlayerProps {
-  previewUrl: string;
+  audioUrl: string;
   /** Segundos que o jogador pode ouvir agora */
   segundosLiberados: number;
 }
 
 /** Toca o início do preview e pausa ao atingir o limite liberado */
-export default function Player({ previewUrl, segundosLiberados }: PlayerProps) {
+export default function Player({ audioUrl, segundosLiberados }: PlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const frameRef = useRef<number | null>(null);
   const [tocando, setTocando] = useState(false);
@@ -38,7 +38,7 @@ export default function Player({ previewUrl, segundosLiberados }: PlayerProps) {
       setTocando(false);
       setPosicao(0);
     };
-  }, [segundosLiberados, previewUrl]);
+  }, [segundosLiberados, audioUrl]);
 
   async function tocar() {
     const audio = audioRef.current;
@@ -72,7 +72,7 @@ export default function Player({ previewUrl, segundosLiberados }: PlayerProps) {
 
   return (
     <div className="w-full space-y-4">
-      <audio ref={audioRef} src={previewUrl} preload="auto" />
+      <audio ref={audioRef} src={audioUrl} preload="auto" />
 
       {/* Barra dividida nos trechos 1s, 3s, 6s e 12s */}
       <div className="relative h-3 w-full overflow-hidden rounded-full bg-neutral-800">

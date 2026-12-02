@@ -2,7 +2,7 @@
 
 Jogo diário de adivinhação de músicas brasileiras, inspirado no [Songless](https://songless.info).
 
-Todo dia (pela data UTC) há uma música secreta, a mesma para todos. Você ouve 1s e tenta acertar o título ou o artista. Cada erro ou pulo libera mais do trecho: 1s → 3s → 6s → 12s.
+Todo dia (pela data UTC) há uma música secreta, a mesma para todos. Você ouve 1s e tenta acertar o título. Cada erro ou pulo libera mais do trecho: 1s → 3s → 6s → 12s.
 
 | Tentativa | Trecho | Pontos |
 |-----------|--------|--------|
@@ -32,17 +32,20 @@ app/
   layout.tsx                 # Layout raiz (pt-BR, fonte Geist)
   page.tsx                   # Página inicial
   globals.css                # Tailwind v4
-  api/musica-do-dia/route.ts # Escolhe a música do dia e busca o preview no iTunes
+  api/musica-do-dia/route.ts # Data, número do desafio e caminho opaco do áudio
+  api/audio/[token]/route.ts # Proxy do preview da iTunes (com Range)
+  api/chutar/route.ts        # Valida o chute, revela a música, rate limit
 components/
-  Jogo.tsx                   # Estado do jogo, palpites, pulos, localStorage
+  Jogo.tsx                   # Estado do jogo, chutes, pulos, localStorage
   Player.tsx                 # Toca o trecho liberado e pausa no limite
   Resumo.tsx                 # Tela final: capa, artista, pontos, links
 data/
-  musicas.json               # Lista de músicas
+  musicas.json               # Catálogo de músicas
 lib/
-  jogo.ts                    # Regras: música do dia, pontuação, validação de palpite
-  itunes.ts                  # Cliente da iTunes Search API
+  jogo.ts                    # Regras usadas no cliente: etapas, pontuação, datas
+  itunes.ts                  # Cliente da iTunes Search API (só servidor)
   tipos.ts                   # Tipos compartilhados
+  servidor/                  # Só servidor: segredo, token, seleção do dia, rate limit
 ```
 
 ## Como funciona
@@ -50,8 +53,11 @@ lib/
 - **Música do dia:** `lib/servidor/catalogo.ts` divide os dias (contados desde 01/12/2026 UTC) em ciclos do tamanho do catálogo. Cada ciclo tem uma ordem embaralhada com `HMAC(AUDIO_SECRET)`: toda música aparece uma vez por ciclo, e a ordem não dá para prever sem a chave.
 - **`GET /api/musica-do-dia`:** devolve só `{ data, numeroDia, audioUrl }`. Nada que identifique a música.
 - **`GET /api/audio/<token>`:** proxy do preview de 30s da [iTunes Search API](https://itunes.apple.com/search). O token é `HMAC-SHA256(AUDIO_SECRET, data)` em base64url (22 caracteres). Até 6h depois da meia-noite UTC, o token de ontem continua valendo. O header `Range` é repassado para a Apple, então o `<audio>` recebe respostas 206.
-- **Palpites:** comparados sem acentos, caixa ou pontuação contra o título, o artista e os `aliases`.
-- **Progresso:** salvo no `localStorage` com a chave `songless-br:YYYY-MM-DD`.
+- **`POST /api/chutar`:** recebe `{ palpiteId, data? }` e devolve `{ correto, revelar? }`. O servidor busca o título do `palpiteId` no catálogo e compara com o título da música do dia, sem acentos, caixa ou pontuação. Por isso, qualquer versão com o mesmo título vale, e o reveal mostra sempre a versão que tocou. `{ desistir: true }` devolve só `{ revelar }`. O cliente manda esse pedido depois da última tentativa errada ou quando o jogador clica em "Desistir".
+- **`data` no chute:** campo opcional que escolhe entre os desafios ainda abertos, ou seja, hoje e ontem nas 6h depois da virada. Qualquer outra data recebe erro 400.
+- **Rate limit:** 10 pedidos por IP por minuto em `/api/chutar`. Passando disso, a resposta é 429 com `Retry-After`.
+- **Pontos:** calculados no cliente a partir da etapa em que o jogador acertou.
+- **Progresso:** salvo no `localStorage` com a chave `songless-br:v2:YYYY-MM-DD`.
 
 ## Adicionando músicas
 
@@ -59,12 +65,18 @@ Inclua um item em `data/musicas.json`:
 
 ```json
 {
+  "id": "tempo-perdido-legiao-urbana",
   "termoBusca": "Tempo Perdido Legião Urbana",
   "respostaTitulo": "Tempo Perdido",
   "respostaArtista": "Legião Urbana",
+  "categoria": "Rock Nacional",
   "aliases": ["tempo perdido", "legiao urbana", "legião"]
 }
 ```
+
+- `id`: título e artista sem acentos, separados por hífen. Depois de publicado, nunca muda.
+- `categoria`: `MPB`, `Rock Nacional`, `Sertanejo`, `Funk`, `Trap` ou `Pop`.
+- `aliases`: termos extras de busca. Não contam para a vitória.
 
 Atenção: incluir ou reordenar itens muda a música dos dias seguintes.
 
@@ -72,3 +84,6 @@ Atenção: incluir ou reordenar itens muda a música dos dias seguintes.
 
 - Quem abrir `/api/audio/<token>` numa aba ouve os 30s inteiros do preview, sem passar pelos limites dos trechos.
 - O link do Spotify é uma busca, não a faixa exata.
+- O rate limit fica em memória: vale por instância e zera em cold start. Ele só atrasa quem tenta todas as músicas, não impede.
+- O limite de tentativas por dia é controlado pelo cliente. Qualquer um pode chamar `/api/chutar` direto ou pedir `desistir`.
+- O IP vem de `x-forwarded-for`, que a Vercel preenche. Fora da Vercel, o cliente consegue forjar esse header.

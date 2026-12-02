@@ -31,11 +31,34 @@ export interface MusicaDoDia {
   audioUrl: string;
 }
 
+/** Música do dia, revelada só no acerto ou na desistência */
+export interface Revelacao {
+  titulo: string;
+  artista: string;
+  artworkUrl: string | null;
+  trackViewUrl: string | null;
+}
+
+/** Corpo de POST /api/chutar */
+export interface PedidoChute {
+  palpiteId?: string;
+  desistir?: boolean;
+  /** Data do desafio; só é aceita a de hoje ou a de ontem até 6h após a virada */
+  data?: string;
+}
+
+/** Resposta de POST /api/chutar */
+export interface RespostaChute {
+  /** Ausente quando o pedido é de desistência */
+  correto?: boolean;
+  revelar?: Revelacao;
+}
+
 export type TipoTentativa = "erro" | "pulo" | "acerto";
 
 export interface Tentativa {
   tipo: TipoTentativa;
-  /** Texto digitado (vazio quando é pulo) */
+  /** id da música chutada (vazio quando é pulo) */
   texto: string;
 }
 
@@ -46,4 +69,6 @@ export interface EstadoJogo {
   data: string;
   tentativas: Tentativa[];
   status: StatusJogo;
+  /** Preenchido quando o jogo acaba e o servidor revela a música */
+  revelacao?: Revelacao;
 }
