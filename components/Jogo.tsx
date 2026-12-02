@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import BuscaMusica from "./BuscaMusica";
 import Player from "./Player";
 import Resumo from "./Resumo";
+import { rotuloMusica } from "@/lib/busca";
 import {
   PONTOS_POR_ETAPA,
   TOTAL_ETAPAS,
@@ -14,7 +16,13 @@ import {
   registrarTentativa,
   segundosLiberados,
 } from "@/lib/jogo";
-import type { EstadoJogo, MusicaDoDia, PedidoChute, RespostaChute } from "@/lib/tipos";
+import type {
+  EstadoJogo,
+  ItemCatalogo,
+  MusicaDoDia,
+  PedidoChute,
+  RespostaChute,
+} from "@/lib/tipos";
 
 // v2: estados salvos com a mecânica antiga são ignorados
 const PREFIXO_STORAGE = "songless-br:v2:";
@@ -40,6 +48,13 @@ function salvarEstado(estado: EstadoJogo) {
   }
 }
 
+async function buscarJson<T>(url: string, mensagemErro: string): Promise<T> {
+  const r = await fetch(url);
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((json as { erro?: string }).erro ?? mensagemErro);
+  return json as T;
+}
+
 async function postChutar(corpo: PedidoChute): Promise<RespostaChute> {
   const r = await fetch("/api/chutar", {
     method: "POST",
@@ -55,11 +70,16 @@ async function postChutar(corpo: PedidoChute): Promise<RespostaChute> {
 type Carregamento =
   | { fase: "carregando" }
   | { fase: "erro"; mensagem: string }
-  | { fase: "pronto"; musica: MusicaDoDia; estado: EstadoJogo };
+  | {
+      fase: "pronto";
+      musica: MusicaDoDia;
+      catalogo: ItemCatalogo[];
+      estado: EstadoJogo;
+    };
 
 export default function Jogo() {
   const [carga, setCarga] = useState<Carregamento>({ fase: "carregando" });
-  const [palpite, setPalpite] = useState("");
+  const [selecionada, setSelecionada] = useState<ItemCatalogo | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -83,15 +103,13 @@ export default function Jogo() {
 
   useEffect(() => {
     let cancelado = false;
-    fetch("/api/musica-do-dia")
-      .then(async (r) => {
-        const json = await r.json();
-        if (!r.ok) throw new Error(json.erro ?? "Erro ao carregar a música.");
-        return json as MusicaDoDia;
-      })
-      .then((musica) => {
+    Promise.all([
+      buscarJson<MusicaDoDia>("/api/musica-do-dia", "Erro ao carregar a música."),
+      buscarJson<ItemCatalogo[]>("/api/catalogo", "Erro ao carregar o catálogo."),
+    ])
+      .then(([musica, catalogo]) => {
         if (cancelado) return;
-        setCarga({ fase: "pronto", musica, estado: carregarEstado(musica.data) });
+        setCarga({ fase: "pronto", musica, catalogo, estado: carregarEstado(musica.data) });
       })
       .catch((erro: Error) => {
         if (!cancelado) setCarga({ fase: "erro", mensagem: erro.message });
@@ -108,12 +126,20 @@ export default function Jogo() {
     return <p className="text-rose-400">{carga.mensagem}</p>;
   }
 
-  const { musica, estado } = carga;
+  const { musica, catalogo, estado } = carga;
 
-  async function enviarPalpite(e: FormEvent) {
-    e.preventDefault();
-    const palpiteId = palpite.trim();
-    if (!palpiteId || enviando) return;
+  function rotuloDoId(id: string): string {
+    const item = catalogo.find((m) => m.id === id);
+    return item ? rotuloMusica(item) : id;
+  }
+
+  async function chutar() {
+    if (enviando) return;
+    if (!selecionada) {
+      setAviso("Selecione uma música da lista");
+      return;
+    }
+    const palpiteId = selecionada.id;
 
     setAviso(null);
     setEnviando(true);
@@ -127,7 +153,7 @@ export default function Jogo() {
       return;
     }
     setEnviando(false);
-    setPalpite("");
+    setSelecionada(null);
 
     if (resposta.correto) {
       atualizar({
@@ -139,6 +165,11 @@ export default function Jogo() {
     const novo = registrarTentativa(estado, { tipo: "erro", texto: palpiteId });
     atualizar(novo);
     if (novo.status === "perdeu") await revelar(novo);
+  }
+
+  function aoEnviarFormulario(e: FormEvent) {
+    e.preventDefault();
+    void chutar();
   }
 
   async function pular() {
@@ -173,20 +204,23 @@ export default function Jogo() {
             </span>
           </p>
 
-          {/* Provisório até a 2.3 (autocomplete): digita o id de data/musicas.json */}
-          <form onSubmit={enviarPalpite} className="flex w-full gap-2">
-            <input
-              type="text"
-              value={palpite}
-              onChange={(e) => setPalpite(e.target.value)}
-              placeholder="id da música (ex.: tempo-perdido-legiao-urbana)"
-              autoComplete="off"
-              className="flex-1 rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2 outline-none focus:border-emerald-500"
+          <form onSubmit={aoEnviarFormulario} className="flex w-full gap-2">
+            <BuscaMusica
+              // Remonta a cada tentativa para limpar o texto do input
+              key={estado.tentativas.length}
+              catalogo={catalogo}
+              selecionada={selecionada}
+              onSelecionar={(item) => {
+                setSelecionada(item);
+                setAviso(null);
+              }}
+              onEnter={() => void chutar()}
+              desabilitado={enviando}
             />
             <button
               type="submit"
-              disabled={enviando}
-              className="rounded-lg bg-emerald-500 px-4 py-2 font-medium text-neutral-950 hover:bg-emerald-400 disabled:opacity-50"
+              disabled={!selecionada || enviando}
+              className="rounded-lg bg-emerald-500 px-4 py-2 font-medium text-neutral-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Chutar
             </button>
@@ -233,7 +267,7 @@ export default function Jogo() {
             >
               <span>{t.tipo === "acerto" ? "✅" : t.tipo === "erro" ? "❌" : "⏭️"}</span>
               <span className={t.tipo === "pulo" ? "text-neutral-500" : ""}>
-                {t.tipo === "pulo" ? "Pulou" : t.texto}
+                {t.tipo === "pulo" ? "Pulou" : rotuloDoId(t.texto)}
               </span>
             </li>
           ))}

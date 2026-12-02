@@ -21,6 +21,15 @@ export interface MusicaCadastrada {
   aliases: string[];
 }
 
+/** Item de GET /api/catalogo: só o necessário para o autocomplete */
+export interface ItemCatalogo {
+  id: string;
+  titulo: string;
+  artista: string;
+  categoria: Categoria;
+  aliases: string[];
+}
+
 /** Resposta de GET /api/musica-do-dia. Nada aqui pode identificar a música. */
 export interface MusicaDoDia {
   /** Data UTC no formato YYYY-MM-DD */
