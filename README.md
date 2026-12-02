@@ -15,8 +15,13 @@ Todo dia (pela data UTC) há uma música secreta, a mesma para todos. Você ouve
 
 ```bash
 npm install
+cp .env.example .env.local
+# Gere a chave e cole em AUDIO_SECRET no .env.local:
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 npm run dev
 ```
+
+Sem `AUDIO_SECRET`, as rotas de áudio e de chute respondem erro 500. Em produção (Vercel), cadastre a mesma variável nas Environment Variables. Trocar a chave muda a música do dia.
 
 Abra http://localhost:3000.
 
@@ -42,8 +47,9 @@ lib/
 
 ## Como funciona
 
-- **Música do dia:** `lib/jogo.ts` conta os dias desde 01/12/2026 (UTC) e usa o resto da divisão pelo tamanho da lista. A data é calculada no servidor.
-- **Áudio:** `/api/musica-do-dia` busca o `termoBusca` na [iTunes Search API](https://itunes.apple.com/search) (`country=BR`) e devolve o preview de 30s, a capa em 600x600 e o link da Apple Music. A busca roda no servidor para evitar CORS.
+- **Música do dia:** `lib/servidor/catalogo.ts` divide os dias (contados desde 01/12/2026 UTC) em ciclos do tamanho do catálogo. Cada ciclo tem uma ordem embaralhada com `HMAC(AUDIO_SECRET)`: toda música aparece uma vez por ciclo, e a ordem não dá para prever sem a chave.
+- **`GET /api/musica-do-dia`:** devolve só `{ data, numeroDia, audioUrl }`. Nada que identifique a música.
+- **`GET /api/audio/<token>`:** proxy do preview de 30s da [iTunes Search API](https://itunes.apple.com/search). O token é `HMAC-SHA256(AUDIO_SECRET, data)` em base64url (22 caracteres). Até 6h depois da meia-noite UTC, o token de ontem continua valendo. O header `Range` é repassado para a Apple, então o `<audio>` recebe respostas 206.
 - **Palpites:** comparados sem acentos, caixa ou pontuação contra o título, o artista e os `aliases`.
 - **Progresso:** salvo no `localStorage` com a chave `songless-br:YYYY-MM-DD`.
 
@@ -64,5 +70,5 @@ Atenção: incluir ou reordenar itens muda a música dos dias seguintes.
 
 ## Limitações conhecidas (v1)
 
-- A resposta vem junto com o preview na chamada `/api/musica-do-dia`, então dá para vê-la nas ferramentas do navegador.
+- Quem abrir `/api/audio/<token>` numa aba ouve os 30s inteiros do preview, sem passar pelos limites dos trechos.
 - O link do Spotify é uma busca, não a faixa exata.

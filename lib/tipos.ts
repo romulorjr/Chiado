@@ -21,19 +21,14 @@ export interface MusicaCadastrada {
   aliases: string[];
 }
 
-/** Resposta de GET /api/musica-do-dia */
+/** Resposta de GET /api/musica-do-dia. Nada aqui pode identificar a música. */
 export interface MusicaDoDia {
   /** Data UTC no formato YYYY-MM-DD */
   data: string;
   /** Número sequencial do desafio (1 = primeiro dia do jogo) */
   numeroDia: number;
-  titulo: string;
-  artista: string;
-  aliases: string[];
-  previewUrl: string;
-  capaUrl: string | null;
-  appleMusicUrl: string | null;
-  spotifyUrl: string;
+  /** Caminho opaco do proxy: /api/audio/<token> */
+  audioUrl: string;
 }
 
 export type TipoTentativa = "erro" | "pulo" | "acerto";

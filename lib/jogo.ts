@@ -1,4 +1,4 @@
-import type { EstadoJogo, MusicaCadastrada, Tentativa } from "./tipos";
+import type { EstadoJogo, Tentativa } from "./tipos";
 
 /** Duração (em segundos) do trecho liberado em cada etapa */
 export const TRECHOS_SEGUNDOS = [1, 3, 6, 12] as const;
@@ -21,20 +21,6 @@ export function dataUTC(agora: Date = new Date()): string {
 export function numeroDoDia(data: string): number {
   const ms = Date.parse(`${data}T00:00:00Z`);
   return Math.floor((ms - INICIO_JOGO_UTC) / MS_POR_DIA) + 1;
-}
-
-/**
- * Escolhe a música do dia. Depende só da data UTC, então todos os
- * jogadores recebem a mesma música no mesmo dia.
- */
-export function musicaDoDia<T extends MusicaCadastrada>(
-  musicas: readonly T[],
-  data: string,
-): T {
-  if (musicas.length === 0) throw new Error("Lista de músicas vazia");
-  const n = numeroDoDia(data) - 1;
-  const indice = ((n % musicas.length) + musicas.length) % musicas.length;
-  return musicas[indice];
 }
 
 /** Minúsculas, sem acentos, sem pontuação e com espaços simples */
