@@ -3,7 +3,7 @@
  * Uso: npm run enrich -- "tempo perdido legiao urbana"
  */
 import { readFileSync } from "node:fs";
-import { idMusica } from "../lib/jogo";
+import { idMusica, normalizar } from "../lib/jogo";
 import type { Categoria, MusicaCadastrada } from "../lib/tipos";
 
 interface ResultadoITunes {
@@ -15,20 +15,30 @@ interface ResultadoITunes {
   artworkUrl100?: string;
 }
 
-/** primaryGenreName da iTunes -> categoria. O que não estiver aqui vira Pop. */
+/** primaryGenreName da iTunes -> categoria. O que não estiver aqui vira Pop, com aviso. */
 const GENERO_PARA_CATEGORIA: Record<string, Categoria> = {
+  "Bossa Nova": "MPB",
+  "Forró": "MPB",
+  Samba: "MPB",
+  Pagode: "MPB",
   MPB: "MPB",
   Brazilian: "MPB",
-  "Hip-Hop/Rap": "Trap",
-  "Baile Funk": "Funk",
   Sertanejo: "Sertanejo",
   Rock: "Rock Nacional",
+  "Hip-Hop/Rap": "Trap",
+  "Baile Funk": "Funk",
+  Pop: "Pop",
 };
 
+// Chaves sem acento e em minúsculas: "Forro" e "forró" também casam com "Forró"
+const MAPA_NORMALIZADO = new Map(
+  Object.entries(GENERO_PARA_CATEGORIA).map(([genero, categoria]) => [normalizar(genero), categoria]),
+);
+
 function sugerirCategoria(genero: string | undefined): { categoria: Categoria; aviso?: string } {
-  const categoria = genero ? GENERO_PARA_CATEGORIA[genero] : undefined;
-  if (genero === "Hip-Hop/Rap") {
-    return { categoria: "Trap", aviso: 'gênero "Hip-Hop/Rap" virou Trap. Revise: pode ser rap, não trap.' };
+  const categoria = genero ? MAPA_NORMALIZADO.get(normalizar(genero)) : undefined;
+  if (categoria === "Trap") {
+    return { categoria, aviso: `gênero "${genero}" virou Trap. Revise: pode ser rap, não trap.` };
   }
   if (categoria) return { categoria };
   return {
