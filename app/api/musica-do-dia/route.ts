@@ -1,41 +1,29 @@
-import musicas from "@/data/musicas.json";
-import { buscarFaixa, linkBuscaSpotify } from "@/lib/itunes";
-import { dataUTC, musicaDoDia, numeroDoDia } from "@/lib/jogo";
-import type { MusicaCadastrada, MusicaDoDia } from "@/lib/tipos";
+import { dataUTC, numeroDoDia } from "@/lib/jogo";
+import { tokenAudio } from "@/lib/servidor/token";
+import type { MusicaDoDia } from "@/lib/tipos";
 
 // A resposta depende da data atual; nunca pré-renderizar no build
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/musica-do-dia
- * A data é sempre a UTC do servidor, para todos receberem a mesma música.
- * A busca no iTunes acontece aqui (e não no navegador) para evitar CORS.
+ * Não devolve nada que identifique a música: nem título, nem id, nem capa,
+ * nem URL da Apple. Só o caminho opaco do áudio no nosso proxy.
  */
 export async function GET() {
   const data = dataUTC();
-  const musica = musicaDoDia(musicas as MusicaCadastrada[], data);
-
   try {
-    const faixa = await buscarFaixa(musica);
     const corpo: MusicaDoDia = {
       data,
       numeroDia: numeroDoDia(data),
-      titulo: musica.respostaTitulo,
-      artista: musica.respostaArtista,
-      aliases: musica.aliases,
-      previewUrl: faixa.previewUrl,
-      capaUrl: faixa.capaUrl,
-      appleMusicUrl: faixa.appleMusicUrl,
-      spotifyUrl: linkBuscaSpotify(musica.respostaTitulo, musica.respostaArtista),
+      audioUrl: `/api/audio/${tokenAudio(data)}`,
     };
-    return Response.json(corpo, {
-      headers: { "Cache-Control": "no-store" },
-    });
+    return Response.json(corpo, { headers: { "Cache-Control": "no-store" } });
   } catch (erro) {
-    console.error("Falha ao buscar música do dia:", erro);
+    console.error("Falha ao montar a música do dia:", erro);
     return Response.json(
       { erro: "Não foi possível carregar a música de hoje." },
-      { status: 502 },
+      { status: 500 },
     );
   }
 }

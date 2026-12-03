@@ -21,26 +21,53 @@ export interface MusicaCadastrada {
   aliases: string[];
 }
 
-/** Resposta de GET /api/musica-do-dia */
+/** Item de GET /api/catalogo: só o necessário para o autocomplete */
+export interface ItemCatalogo {
+  id: string;
+  titulo: string;
+  artista: string;
+  categoria: Categoria;
+  aliases: string[];
+}
+
+/** Resposta de GET /api/musica-do-dia. Nada aqui pode identificar a música. */
 export interface MusicaDoDia {
   /** Data UTC no formato YYYY-MM-DD */
   data: string;
   /** Número sequencial do desafio (1 = primeiro dia do jogo) */
   numeroDia: number;
+  /** Caminho opaco do proxy: /api/audio/<token> */
+  audioUrl: string;
+}
+
+/** Música do dia, revelada só no acerto ou na desistência */
+export interface Revelacao {
   titulo: string;
   artista: string;
-  aliases: string[];
-  previewUrl: string;
-  capaUrl: string | null;
-  appleMusicUrl: string | null;
-  spotifyUrl: string;
+  artworkUrl: string | null;
+  trackViewUrl: string | null;
+}
+
+/** Corpo de POST /api/chutar */
+export interface PedidoChute {
+  palpiteId?: string;
+  desistir?: boolean;
+  /** Data do desafio; só é aceita a de hoje ou a de ontem até 6h após a virada */
+  data?: string;
+}
+
+/** Resposta de POST /api/chutar */
+export interface RespostaChute {
+  /** Ausente quando o pedido é de desistência */
+  correto?: boolean;
+  revelar?: Revelacao;
 }
 
 export type TipoTentativa = "erro" | "pulo" | "acerto";
 
 export interface Tentativa {
   tipo: TipoTentativa;
-  /** Texto digitado (vazio quando é pulo) */
+  /** id da música chutada (vazio quando é pulo) */
   texto: string;
 }
 
@@ -51,4 +78,6 @@ export interface EstadoJogo {
   data: string;
   tentativas: Tentativa[];
   status: StatusJogo;
+  /** Preenchido quando o jogo acaba e o servidor revela a música */
+  revelacao?: Revelacao;
 }

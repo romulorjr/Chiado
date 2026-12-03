@@ -11,10 +11,11 @@ interface ResultadoITunes {
   trackViewUrl?: string;
 }
 
+/** Uso só no servidor: previewUrl nunca deve chegar ao cliente */
 export interface FaixaITunes {
   previewUrl: string;
-  capaUrl: string | null;
-  appleMusicUrl: string | null;
+  artworkUrl: string | null;
+  trackViewUrl: string | null;
 }
 
 /**
@@ -59,11 +60,7 @@ export async function buscarFaixa(musica: MusicaCadastrada): Promise<FaixaITunes
   return {
     previewUrl: escolhido.previewUrl,
     // A API devolve 100x100; o mesmo endereço aceita tamanhos maiores
-    capaUrl: escolhido.artworkUrl100?.replace("100x100bb", "600x600bb") ?? null,
-    appleMusicUrl: escolhido.trackViewUrl ?? null,
+    artworkUrl: escolhido.artworkUrl100?.replace("100x100bb", "600x600bb") ?? null,
+    trackViewUrl: escolhido.trackViewUrl ?? null,
   };
-}
-
-export function linkBuscaSpotify(titulo: string, artista: string): string {
-  return `https://open.spotify.com/search/${encodeURIComponent(`${titulo} ${artista}`)}`;
 }
