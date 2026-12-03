@@ -70,16 +70,43 @@ function ordemDoCiclo(tamanho: number, ciclo: number, categoria?: Categoria): nu
   return ordem;
 }
 
-/**
- * Música do desafio de uma data YYYY-MM-DD. Sem categoria, é o jogo geral.
- * Lança erro se a categoria não tiver músicas (use lerCategoria antes).
- */
-export function musicaDoDia(data: string, categoria?: Categoria): MusicaCadastrada {
-  const lista = musicasDoJogo(categoria);
+/** Posição na ordem embaralhada do ciclo em que o dia cai */
+function sortear(lista: MusicaCadastrada[], data: string, categoria?: Categoria) {
   const n = lista.length;
-  if (n === 0) throw new Error(`Sem músicas para a categoria ${categoria}`);
   const dia = numeroDoDia(data) - 1;
   const ciclo = Math.floor(dia / n);
   const posicao = ((dia % n) + n) % n;
-  return lista[ordemDoCiclo(n, ciclo, categoria)[posicao]];
+  return { ordem: ordemDoCiclo(n, ciclo, categoria), posicao };
+}
+
+/**
+ * Música do desafio de uma data YYYY-MM-DD.
+ *
+ * Sem categoria, é o jogo geral (sempre existe). Com categoria, nunca é a
+ * música do jogo geral do mesmo dia. Se o sorteio da categoria cair nela, usa
+ * a próxima da ordem do ciclo. Devolve null quando não sobra nenhuma música,
+ * por exemplo numa categoria de 1 música que é a do jogo geral.
+ */
+export function musicaDoDia(data: string): MusicaCadastrada;
+export function musicaDoDia(data: string, categoria?: Categoria): MusicaCadastrada | null;
+export function musicaDoDia(data: string, categoria?: Categoria): MusicaCadastrada | null {
+  if (!categoria) {
+    if (musicas.length === 0) throw new Error("Catálogo vazio");
+    const { ordem, posicao } = sortear(musicas, data);
+    return musicas[ordem[posicao]];
+  }
+
+  const lista = musicasDoJogo(categoria);
+  const geral = musicaDoDia(data);
+  const disponiveis = lista.filter((m) => m.id !== geral.id);
+  if (disponiveis.length === 0) return null;
+
+  // O sorteio usa a lista inteira da categoria, para a ordem não mudar nos
+  // dias em que a música geral é de outra categoria
+  const { ordem, posicao } = sortear(lista, data, categoria);
+  for (let passo = 0; passo < ordem.length; passo++) {
+    const candidata = lista[ordem[(posicao + passo) % ordem.length]];
+    if (candidata.id !== geral.id) return candidata;
+  }
+  return null;
 }

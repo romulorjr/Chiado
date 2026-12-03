@@ -60,13 +60,14 @@ export async function POST(request: Request) {
     return erro(400, "Este desafio já foi encerrado.");
   }
 
-  let doDia: MusicaCadastrada;
+  let doDia: MusicaCadastrada | null;
   try {
     doDia = musicaDoDia(data, leitura.categoria);
   } catch (e) {
     console.error("Falha ao escolher a música do dia:", e);
     return erro(500, "Erro interno.");
   }
+  if (!doDia) return erro(404, "Ainda não há músicas nesta categoria.");
 
   const semCache = { headers: { "Cache-Control": "no-store" } };
 

@@ -1,5 +1,5 @@
 import { buscarFaixa } from "@/lib/itunes";
-import { categoriaTemMusicas, musicaDoDia } from "@/lib/servidor/catalogo";
+import { musicaDoDia } from "@/lib/servidor/catalogo";
 import { jogoDoToken, type JogoDoToken } from "@/lib/servidor/token";
 
 export const dynamic = "force-dynamic";
@@ -34,13 +34,12 @@ export async function GET(
     return new Response(null, { status: 500 });
   }
   if (!jogo) return new Response(null, { status: 404 });
-  if (jogo.categoria && !categoriaTemMusicas(jogo.categoria)) {
-    return new Response(null, { status: 404 });
-  }
+  const musica = musicaDoDia(jogo.data, jogo.categoria);
+  if (!musica) return new Response(null, { status: 404 });
 
   let previewUrl: string;
   try {
-    previewUrl = (await buscarFaixa(musicaDoDia(jogo.data, jogo.categoria))).previewUrl;
+    previewUrl = (await buscarFaixa(musica)).previewUrl;
   } catch (erro) {
     console.error("Falha ao buscar preview:", erro);
     return new Response(null, { status: 502 });

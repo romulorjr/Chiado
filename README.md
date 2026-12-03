@@ -58,7 +58,7 @@ scripts/
 ## Como funciona
 
 - **Música do dia:** `lib/servidor/catalogo.ts` divide os dias (contados desde 01/12/2026 UTC) em ciclos do tamanho do catálogo. Cada ciclo tem uma ordem embaralhada com `HMAC(AUDIO_SECRET)`: toda música aparece uma vez por ciclo, e a ordem não dá para prever sem a chave.
-- **Jogo por categoria:** com uma categoria, o sorteio usa só as músicas dela, com um ciclo do tamanho da categoria e uma ordem própria (`HMAC` da categoria, do ciclo e da posição). Sem categoria, é o jogo geral, igual ao de antes. A mesma música pode cair no jogo geral e no da categoria no mesmo dia.
+- **Jogo por categoria:** com uma categoria, o sorteio usa só as músicas dela, com um ciclo do tamanho da categoria e uma ordem própria (`HMAC` da categoria, do ciclo e da posição). Sem categoria, é o jogo geral, igual ao de antes. A música do jogo geral nunca é a de uma categoria no mesmo dia: se o sorteio da categoria cair nela, entra a próxima da ordem. Se não sobrar nenhuma (categoria de 1 música que é a do jogo geral), a categoria responde 404 naquele dia.
 - **`GET /api/musica-do-dia[?categoria=MPB]`:** devolve só `{ data, numeroDia, audioUrl }`. Nada que identifique a música. A categoria precisa ser exatamente um valor de `CATEGORIAS` (com espaço codificado: `?categoria=Rock%20Nacional`). Categoria desconhecida dá 400, e categoria sem músicas dá 404.
 - **`GET /api/audio/<token>`:** proxy do preview de 30s da [iTunes Search API](https://itunes.apple.com/search). O token é `HMAC-SHA256(AUDIO_SECRET, data)` em base64url (22 caracteres), ou `HMAC-SHA256(AUDIO_SECRET, "data:categoria")` no jogo de uma categoria. Até 6h depois da meia-noite UTC, o token de ontem continua valendo. O header `Range` é repassado para a Apple, então o `<audio>` recebe respostas 206.
 - **`GET /api/catalogo`:** devolve `[{ id, titulo, artista, categoria, aliases }]` em ordem alfabética, gerado no build. O cliente baixa a lista uma vez e busca localmente com Fuse.js. O índice tem título, artista, aliases e "título artista", todos sem acentos, com `threshold: 0.3` e `ignoreLocation: true`.
@@ -72,7 +72,7 @@ scripts/
 
 ## Adicionando músicas
 
-1. Rode `npm run enrich -- "tempo perdido legiao urbana"`. O script mostra os 3 primeiros resultados da iTunes e imprime um item pronto para colar. Ele avisa quando um resultado não tem preview (essa música não pode entrar), quando a categoria foi chutada e precisa de revisão, quando o título tem "(Ao Vivo)" ou parecido e quando o id já existe.
+1. Rode `npm run enrich -- "tempo perdido legiao urbana"`. O script mostra os 3 primeiros resultados da iTunes e imprime um item pronto para colar. A categoria vem do gênero da iTunes: Bossa Nova, Forró, Samba, Pagode, MPB e Brazilian viram MPB; Sertanejo, Rock (Rock Nacional), Baile Funk (Funk), Hip-Hop/Rap (Trap) e Pop têm categoria própria; o resto vira Pop. Ele avisa quando um resultado não tem preview (essa música não pode entrar), quando a categoria precisa de revisão (Hip-Hop/Rap e gêneros sem mapeamento), quando o título tem "(Ao Vivo)" ou parecido e quando o id já existe.
 2. Revise o item, preencha `aliases` e cole em `data/musicas.json`.
 3. Rode `npm run validate:catalogo`. Ele sai com código 1 e mostra `arquivo:linha [id] motivo` para cada problema: id repetido, id fora do formato, categoria inexistente, campo vazio ou `aliases` inválido.
 

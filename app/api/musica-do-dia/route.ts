@@ -1,5 +1,5 @@
 import { dataUTC, numeroDoDia } from "@/lib/jogo";
-import { lerCategoria } from "@/lib/servidor/catalogo";
+import { lerCategoria, musicaDoDia } from "@/lib/servidor/catalogo";
 import { tokenAudio } from "@/lib/servidor/token";
 import type { MusicaDoDia } from "@/lib/tipos";
 
@@ -20,6 +20,13 @@ export async function GET(request: Request) {
 
   const data = dataUTC();
   try {
+    // A categoria pode ficar sem música no dia (a única dela é a do jogo geral)
+    if (leitura.categoria && !musicaDoDia(data, leitura.categoria)) {
+      return Response.json(
+        { erro: "Ainda não há músicas nesta categoria." },
+        { status: 404 },
+      );
+    }
     const corpo: MusicaDoDia = {
       data,
       numeroDia: numeroDoDia(data),
