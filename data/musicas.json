@@ -78,5 +78,13 @@
     "respostaArtista": "Anitta",
     "categoria": "Pop",
     "aliases": ["show das poderosas", "anitta"]
+  },
+   {
+    "id": "aquarela-toquinho",
+    "termoBusca": "Aquarela Toquinho Aquarello",
+    "respostaTitulo": "Aquarela",
+    "respostaArtista": "Toquinho",
+    "categoria": "MPB",
+    "aliases": ["aquarello", "acquarello"]
   }
 ]
