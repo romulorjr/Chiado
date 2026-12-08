@@ -59,7 +59,7 @@ async function revelar(musica: MusicaCadastrada): Promise<Revelacao> {
  * manda o título (ou um alias) da música do dia, depois de normalizarTitulo.
  * O artista não conta; o reveal mostra sempre a versão do dia.
  * { desistir: true } -> { revelar }.
- * { categoria } opcional escolhe o jogo da categoria; sem ela, o jogo geral.
+ * { categoria } é obrigatória: ausente ou desconhecida -> 400; sem músicas -> 404.
  */
 export async function POST(request: Request) {
   const limite = consumir(ipDaRequisicao(request));
@@ -79,7 +79,6 @@ export async function POST(request: Request) {
 
   const { palpiteTitulo, palpiteArtista, desistir, data: dataPedida } = corpo;
 
-  // Sem categoria, vale o jogo geral do dia
   const leitura = lerCategoria(corpo.categoria);
   if (!leitura.ok) return erro(leitura.status, leitura.erro);
 

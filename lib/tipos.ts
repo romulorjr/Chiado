@@ -1,6 +1,5 @@
 export const CATEGORIAS = [
   "MPB",
-  "Rock Nacional",
   "Sertanejo",
   "Pagode",
   "Funk",
@@ -12,6 +11,21 @@ export type Categoria = (typeof CATEGORIAS)[number];
 
 export function ehCategoria(valor: unknown): valor is Categoria {
   return typeof valor === "string" && (CATEGORIAS as readonly string[]).includes(valor);
+}
+
+/** Slug da categoria na URL (?aba=) e no localStorage */
+export const SLUG_CATEGORIA: Record<Categoria, string> = {
+  MPB: "mpb",
+  Sertanejo: "sertanejo",
+  Pagode: "pagode",
+  Funk: "funk",
+  Trap: "trap",
+  Pop: "pop",
+};
+
+export function categoriaDoSlug(slug: string | null | undefined): Categoria | null {
+  const par = Object.entries(SLUG_CATEGORIA).find(([, s]) => s === slug);
+  return par ? (par[0] as Categoria) : null;
 }
 
 /** Item de data/musicas.json */
@@ -63,7 +77,7 @@ export interface PedidoChute {
   desistir?: boolean;
   /** Data do desafio; só é aceita a de hoje ou a de ontem até 6h após a virada */
   data?: string;
-  /** Jogo de uma categoria; sem ela, vale o jogo geral do dia */
+  /** Obrigatória: um valor exato de CATEGORIAS */
   categoria?: string;
 }
 

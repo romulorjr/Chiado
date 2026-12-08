@@ -2,7 +2,7 @@
 
 Jogo diário de adivinhação de músicas brasileiras, inspirado no [Songless](https://songless.info).
 
-Todo dia (pela data UTC) há uma música secreta, a mesma para todos. Você ouve 0,5s e tenta acertar o título. Cada erro ou pulo libera mais do trecho: 0,5s → 1s → 2s → 5s → 10s. O trecho sempre começa do início da música.
+Todo dia (pela data UTC) há uma música secreta em cada uma das 6 abas (MPB, Sertanejo, Pagode, Pop, Funk e Trap), a mesma para todos. Você ouve 0,5s e tenta acertar o título. Cada erro ou pulo libera mais do trecho: 0,5s → 1s → 2s → 5s → 10s. O trecho sempre começa do início da música.
 
 | Tentativa | Trecho | Pontos |
 |-----------|--------|--------|
@@ -56,22 +56,23 @@ scripts/
 
 ## Como funciona
 
-- **Música do dia:** `lib/servidor/catalogo.ts` divide os dias (contados desde 01/12/2026 UTC) em ciclos do tamanho do catálogo. Cada ciclo tem uma ordem embaralhada com `HMAC(AUDIO_SECRET)`: toda música aparece uma vez por ciclo, e a ordem não dá para prever sem a chave.
-- **Jogo por categoria:** com uma categoria, o sorteio usa só as músicas dela, com um ciclo do tamanho da categoria e uma ordem própria (`HMAC` da categoria, do ciclo e da posição). Sem categoria, é o jogo geral, igual ao de antes. A música do jogo geral nunca é a de uma categoria no mesmo dia: se o sorteio da categoria cair nela, entra a próxima da ordem. Se não sobrar nenhuma (categoria de 1 música que é a do jogo geral), a categoria responde 404 naquele dia.
-- **`GET /api/musica-do-dia[?categoria=MPB]`:** devolve só `{ data, numeroDia, audioUrl }`. Nada que identifique a música. A categoria precisa ser exatamente um valor de `CATEGORIAS` (com espaço codificado: `?categoria=Rock%20Nacional`). Categoria desconhecida dá 400, e categoria sem músicas dá 404.
-- **`GET /api/audio/<token>`:** proxy do preview de 30s da [iTunes Search API](https://itunes.apple.com/search). O token é `HMAC-SHA256(AUDIO_SECRET, data)` em base64url (22 caracteres), ou `HMAC-SHA256(AUDIO_SECRET, "data:categoria")` no jogo de uma categoria. Até 6h depois da meia-noite UTC, o token de ontem continua valendo. O header `Range` é repassado para a Apple, então o `<audio>` recebe respostas 206.
+- **Categorias:** MPB, Sertanejo, Pagode, Funk, Trap e Pop. Toda música do dia pertence a uma categoria; não existe jogo geral.
+- **Sorteio:** cada categoria tem um ciclo do tamanho dela e uma ordem embaralhada com `HMAC` da categoria, do ciclo e da posição. Toda música aparece uma vez por ciclo da sua categoria.
+- **`GET /api/musica-do-dia?categoria=MPB`:** devolve só `{ data, numeroDia, audioUrl }`. Nada que identifique a música. A categoria é obrigatória e precisa ser exatamente um valor de `CATEGORIAS`. Sem categoria, a resposta é 400 com `{ "erro": "Categoria é obrigatória" }`. Categoria desconhecida dá 400, e categoria sem músicas dá 404.
+- **`GET /api/audio/<token>`:** proxy do preview de 30s da [iTunes Search API](https://itunes.apple.com/search). O token é `HMAC-SHA256(AUDIO_SECRET, "data:categoria")` em base64url (22 caracteres). Tokens do antigo jogo geral, sem categoria, dão 404. Até 6h depois da meia-noite UTC, o token de ontem continua valendo. O header `Range` é repassado para a Apple, então o `<audio>` recebe respostas 206.
 - **`GET /api/busca?termo=X`:** autocomplete com o acervo da iTunes (`country=BR`, até 15 faixas), não com o catálogo do jogo, para a lista não entregar quais músicas podem cair. Devolve só `{ resultados: [{ titulo, artista }] }`, sem repetir o mesmo par título/artista. Termos com menos de 3 letras devolvem lista vazia. O resultado fica 5 minutos em cache por termo normalizado. Erro ou timeout (8s) da iTunes devolve lista vazia com status 200. Limite de 30 pedidos por IP por minuto.
 - **Autocomplete:** a página busca 300ms depois da última tecla e mostra "Buscando..." enquanto espera. As setas ↑↓ e o mouse destacam um item, e Enter ou clique seleciona; o input passa a mostrar "Título – Artista". Também dá para chutar o texto digitado sem selecionar. Input vazio mostra "Selecione ou digite uma música" e não gasta tentativa.
 - **`POST /api/chutar`:** recebe `{ palpiteTitulo, palpiteArtista, data? }` e devolve `{ correto, revelar? }`. O servidor aplica `normalizarTitulo` (sem acentos, minúsculas, sem trechos entre parênteses ou colchetes e sem sufixo " - ...") ao palpite, ao título da música do dia e a cada alias. Basta bater com um deles. O artista não conta, e o reveal mostra sempre a versão que tocou. `{ desistir: true }` devolve só `{ revelar }`. O cliente manda esse pedido depois da última tentativa errada ou quando o jogador clica em "Desistir".
-- **`categoria` no chute:** campo opcional com as mesmas regras do query param. Sem ele, o chute vale para o jogo geral.
+- **`categoria` no chute:** campo obrigatório, com as mesmas regras do query param.
 - **`data` no chute:** campo opcional que escolhe entre os desafios ainda abertos, ou seja, hoje e ontem nas 6h depois da virada. Qualquer outra data recebe erro 400.
 - **Rate limit:** 10 pedidos por IP por minuto em `/api/chutar`. Passando disso, a resposta é 429 com `Retry-After`.
 - **Pontos:** calculados no cliente a partir da etapa em que o jogador acertou.
-- **Progresso:** salvo no `localStorage` com a chave `songless-br:v2:YYYY-MM-DD`.
+- **Abas:** MPB, Sertanejo, Pagode, Pop, Funk e Trap. A aba fica na URL (`?aba=mpb`, `sertanejo`, `pagode`, `pop`, `funk`, `trap`), então F5 e o botão voltar mantêm a aba. Sem `?aba=`, abre MPB. Um slug desconhecido, como os antigos `top-hits` e `rock-nacional`, é trocado por `?aba=mpb`. Categoria sem músicas mostra "Em breve".
+- **Progresso:** salvo no `localStorage` com a chave `songless-br:v4:<slug>:YYYY-MM-DD`, um por categoria. Na primeira visita depois da atualização, as chaves `songless-br:v3:` viram v4 (o antigo jogo geral vai para MPB, e o progresso de MPB tem prioridade se os dois existirem). Rock Nacional e tudo da v2 são apagados.
 
 ## Adicionando músicas
 
-1. Rode `npm run enrich -- "tempo perdido legiao urbana"`. O script mostra os 3 primeiros resultados da iTunes e imprime um item pronto para colar. A categoria vem do gênero da iTunes: Bossa Nova, Forró, MPB e Brazilian viram MPB; Samba e Pagode viram Pagode; Sertanejo, Rock (Rock Nacional), Baile Funk (Funk), Hip-Hop/Rap (Trap) e Pop têm categoria própria; o resto vira Pop. Ele avisa quando um resultado não tem preview (essa música não pode entrar), quando a categoria precisa de revisão (Hip-Hop/Rap e gêneros sem mapeamento), quando o título tem "(Ao Vivo)" ou parecido e quando o id já existe.
+1. Rode `npm run enrich -- "tempo perdido legiao urbana"`. O script mostra os 3 primeiros resultados da iTunes e imprime um item pronto para colar. A categoria vem do gênero da iTunes: Bossa Nova, Forró, MPB e Brazilian viram MPB; Samba e Pagode viram Pagode; Sertanejo, Baile Funk (Funk), Hip-Hop/Rap (Trap) e Pop têm categoria própria; o resto, inclusive Rock, vira Pop com aviso de revisão. Ele avisa quando um resultado não tem preview (essa música não pode entrar), quando a categoria precisa de revisão (Hip-Hop/Rap e gêneros sem mapeamento), quando o título tem "(Ao Vivo)" ou parecido e quando o id já existe.
 2. Revise o item, preencha `aliases` e cole em `data/musicas.json`.
 3. Rode `npm run validate:catalogo`. Ele sai com código 1 e mostra `arquivo:linha [id] motivo` para cada problema: id repetido, id fora do formato, categoria inexistente, campo vazio ou `aliases` inválido.
 
@@ -83,13 +84,13 @@ Formato de cada item:
   "termoBusca": "Tempo Perdido Legião Urbana",
   "respostaTitulo": "Tempo Perdido",
   "respostaArtista": "Legião Urbana",
-  "categoria": "Rock Nacional",
+  "categoria": "MPB",
   "aliases": ["tempo perdido", "legiao urbana", "legião"]
 }
 ```
 
 - `id`: título e artista sem acentos, separados por hífen. Depois de publicado, nunca muda. Outra versão da mesma música ganha um sufixo descritivo: `tempo-perdido-legiao-urbana-ao-vivo-1994`.
-- `categoria`: `MPB`, `Rock Nacional`, `Sertanejo`, `Pagode`, `Funk`, `Trap` ou `Pop`.
+- `categoria`: `MPB`, `Sertanejo`, `Pagode`, `Funk`, `Trap` ou `Pop`.
 - `aliases`: títulos alternativos aceitos como acerto, como `"the girl from ipanema"`. Nome de artista em `aliases` não tem efeito, porque o chute compara só o título.
 
 Atenção: incluir ou reordenar itens muda a música dos dias seguintes.

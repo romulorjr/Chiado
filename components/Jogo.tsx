@@ -69,12 +69,11 @@ type Carregamento =
   | { fase: "pronto"; musica: MusicaDoDia; estado: EstadoJogo };
 
 interface JogoProps {
-  /** Sem categoria, é o jogo geral (aba Top Hits) */
-  categoria?: Categoria;
+  categoria: Categoria;
 }
 
 /**
- * Um jogo (geral ou de uma categoria). O pai troca a `key` ao mudar de aba,
+ * O jogo de uma categoria. O pai troca a `key` ao mudar de aba,
  * então cada aba começa com estado limpo e lê o próprio progresso salvo.
  */
 export default function Jogo({ categoria }: JogoProps) {
@@ -156,9 +155,7 @@ export default function Jogo({ categoria }: JogoProps) {
 
   useEffect(() => {
     let cancelado = false;
-    const url = categoria
-      ? `/api/musica-do-dia?categoria=${encodeURIComponent(categoria)}`
-      : "/api/musica-do-dia";
+    const url = `/api/musica-do-dia?categoria=${encodeURIComponent(categoria)}`;
     buscarJson<MusicaDoDia>(url, "Erro ao carregar a música.")
       .then((musica) => {
         if (cancelado) return;

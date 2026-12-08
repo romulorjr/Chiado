@@ -24,7 +24,6 @@ const GENERO_PARA_CATEGORIA: Record<string, Categoria> = {
   MPB: "MPB",
   Brazilian: "MPB",
   Sertanejo: "Sertanejo",
-  Rock: "Rock Nacional",
   "Hip-Hop/Rap": "Trap",
   "Baile Funk": "Funk",
   Pop: "Pop",
