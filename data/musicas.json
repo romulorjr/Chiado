@@ -117,7 +117,7 @@
     "respostaTitulo": "Como Nossos Pais",
     "respostaArtista": "Elis Regina",
     "categoria": "MPB",
-    "aliases": ["como nossos pais", "elis regina", "belchior"]
+    "aliases": ["como nossos pais", "elis regina"]
   },
   {
     "id": "lanca-perfume-rita-lee",
@@ -373,7 +373,7 @@
     "respostaTitulo": "Pesadão",
     "respostaArtista": "IZA",
     "categoria": "Pop",
-    "aliases": ["pesadao", "iza", "marcelo falcao"]
+    "aliases": ["pesadao", "iza"]
   },
   {
     "id": "ragatanga-rouge",
@@ -717,7 +717,7 @@
     "respostaTitulo": "Ballena",
     "respostaArtista": "Vulgo FK, MC PH & Veigh",
     "categoria": "Trap",
-    "aliases": ["ballena", "vulgo fk", "mc ph", "veigh", "pedro lotto", "fepache"]
+    "aliases": ["ballena", "vulgo fk", "mc ph", "veigh"]
   },
   {
     "id": "dharma-ajulliacosta-dj-kl-jay-e-maffalda",
