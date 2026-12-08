@@ -1,4 +1,5 @@
-import Jogo from "@/components/Jogo";
+import { Suspense } from "react";
+import JogoComAbas from "@/components/JogoComAbas";
 
 export default function Home() {
   return (
@@ -11,7 +12,10 @@ export default function Home() {
           Adivinhe a música brasileira do dia. Cada erro libera mais alguns segundos.
         </p>
       </header>
-      <Jogo />
+      {/* useSearchParams (aba na URL) exige Suspense numa página pré-renderizada */}
+      <Suspense fallback={<p className="text-neutral-400">Carregando…</p>}>
+        <JogoComAbas />
+      </Suspense>
     </main>
   );
 }

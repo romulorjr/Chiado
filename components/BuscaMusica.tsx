@@ -1,13 +1,24 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { criarBusca, rotuloMusica } from "@/lib/busca";
-import type { ItemCatalogo } from "@/lib/tipos";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import type { ResultadoBusca } from "@/lib/tipos";
+
+export function rotuloMusica(item: ResultadoBusca): string {
+  return `${item.titulo} – ${item.artista}`;
+}
 
 interface BuscaMusicaProps {
-  catalogo: ItemCatalogo[];
-  selecionada: ItemCatalogo | null;
-  onSelecionar: (item: ItemCatalogo | null) => void;
+  texto: string;
+  onTextoChange: (texto: string) => void;
+  /** Resultados já buscados pelo pai */
+  resultados: ResultadoBusca[];
+  buscando: boolean;
+  /** Mensagem no lugar da lista (ex.: busca indisponível) */
+  aviso?: string | null;
+  /** Abre o dropdown; o pai decide (ex.: só com o mínimo de caracteres) */
+  podeAbrir: boolean;
+  selecionada: ResultadoBusca | null;
+  onSelecionar: (item: ResultadoBusca) => void;
   /** Enter sem item destacado no dropdown */
   onEnter: () => void;
   desabilitado?: boolean;
@@ -18,24 +29,24 @@ interface BuscaMusicaProps {
  * resultados, com scroll. Setas ↑↓ destacam, Enter seleciona, Esc fecha.
  */
 export default function BuscaMusica({
-  catalogo,
+  texto,
+  onTextoChange,
+  resultados,
+  buscando,
+  aviso,
+  podeAbrir,
   selecionada,
   onSelecionar,
   onEnter,
   desabilitado,
 }: BuscaMusicaProps) {
-  const [texto, setTexto] = useState("");
   const [aberto, setAberto] = useState(false);
   const [destaque, setDestaque] = useState(-1);
   const listaRef = useRef<HTMLUListElement>(null);
   const idLista = useId();
 
-  const buscar = useMemo(() => criarBusca(catalogo), [catalogo]);
-  const resultados = useMemo(
-    () => (selecionada ? [] : buscar(texto)),
-    [buscar, texto, selecionada],
-  );
-  const mostrarLista = aberto && texto.trim() !== "" && !selecionada;
+  const mostrarLista = aberto && podeAbrir && !selecionada;
+  const itensVisiveis = buscando ? [] : resultados;
 
   // Mantém o item destacado visível quando a lista rola
   useEffect(() => {
@@ -44,18 +55,10 @@ export default function BuscaMusica({
     elemento?.scrollIntoView({ block: "nearest" });
   }, [destaque]);
 
-  function selecionar(item: ItemCatalogo) {
-    setTexto(rotuloMusica(item));
+  function selecionar(item: ResultadoBusca) {
     setAberto(false);
     setDestaque(-1);
     onSelecionar(item);
-  }
-
-  function aoDigitar(valor: string) {
-    setTexto(valor);
-    setAberto(true);
-    setDestaque(-1);
-    if (selecionada) onSelecionar(null);
   }
 
   function aoTeclar(e: KeyboardEvent<HTMLInputElement>) {
@@ -63,18 +66,16 @@ export default function BuscaMusica({
       case "ArrowDown":
         e.preventDefault();
         setAberto(true);
-        setDestaque((d) => Math.min(d + 1, resultados.length - 1));
+        setDestaque((d) => Math.min(d + 1, itensVisiveis.length - 1));
         break;
       case "ArrowUp":
         e.preventDefault();
-        setDestaque((d) => Math.max(d - 1, 0));
+        setDestaque((d) => Math.min(Math.max(d - 1, 0), itensVisiveis.length - 1));
         break;
       case "Enter":
-        // Sempre tratado aqui: com o botão Chutar desabilitado, o submit
-        // implícito do formulário não dispararia
         e.preventDefault();
-        if (mostrarLista && destaque >= 0 && resultados[destaque]) {
-          selecionar(resultados[destaque]);
+        if (mostrarLista && destaque >= 0 && itensVisiveis[destaque]) {
+          selecionar(itensVisiveis[destaque]);
         } else {
           onEnter();
         }
@@ -86,6 +87,11 @@ export default function BuscaMusica({
     }
   }
 
+  let mensagem: string | null = null;
+  if (buscando) mensagem = "Buscando...";
+  else if (aviso) mensagem = aviso;
+  else if (resultados.length === 0) mensagem = "Nenhuma música encontrada";
+
   return (
     <div className="relative flex-1">
       {mostrarLista && (
@@ -96,12 +102,12 @@ export default function BuscaMusica({
           // ~9 itens de 36px antes de aparecer a barra de rolagem
           className="absolute bottom-full left-0 right-0 z-10 mb-2 max-h-[20.5rem] overflow-y-auto rounded-lg border border-neutral-700 bg-neutral-900 py-1 shadow-xl"
         >
-          {resultados.length === 0 ? (
-            <li className="px-4 py-2 text-sm text-neutral-500">Nenhuma música encontrada</li>
+          {mensagem ? (
+            <li className="px-4 py-2 text-sm text-neutral-500">{mensagem}</li>
           ) : (
-            resultados.map((item, i) => (
+            itensVisiveis.map((item, i) => (
               <li
-                key={item.id}
+                key={`${item.titulo}|${item.artista}`}
                 id={`${idLista}-${i}`}
                 role="option"
                 aria-selected={i === destaque}
@@ -142,7 +148,11 @@ export default function BuscaMusica({
         aria-controls={idLista}
         aria-activedescendant={mostrarLista && destaque >= 0 ? `${idLista}-${destaque}` : undefined}
         value={texto}
-        onChange={(e) => aoDigitar(e.target.value)}
+        onChange={(e) => {
+          onTextoChange(e.target.value);
+          setAberto(true);
+          setDestaque(-1);
+        }}
         onKeyDown={aoTeclar}
         onFocus={() => setAberto(true)}
         onBlur={() => setAberto(false)}

@@ -1,13 +1,32 @@
 export const CATEGORIAS = [
   "MPB",
-  "Rock Nacional",
   "Sertanejo",
+  "Pagode",
   "Funk",
   "Trap",
   "Pop",
 ] as const;
 
 export type Categoria = (typeof CATEGORIAS)[number];
+
+export function ehCategoria(valor: unknown): valor is Categoria {
+  return typeof valor === "string" && (CATEGORIAS as readonly string[]).includes(valor);
+}
+
+/** Slug da categoria na URL (?aba=) e no localStorage */
+export const SLUG_CATEGORIA: Record<Categoria, string> = {
+  MPB: "mpb",
+  Sertanejo: "sertanejo",
+  Pagode: "pagode",
+  Funk: "funk",
+  Trap: "trap",
+  Pop: "pop",
+};
+
+export function categoriaDoSlug(slug: string | null | undefined): Categoria | null {
+  const par = Object.entries(SLUG_CATEGORIA).find(([, s]) => s === slug);
+  return par ? (par[0] as Categoria) : null;
+}
 
 /** Item de data/musicas.json */
 export interface MusicaCadastrada {
@@ -17,17 +36,18 @@ export interface MusicaCadastrada {
   respostaTitulo: string;
   respostaArtista: string;
   categoria: Categoria;
-  /** Termos extras de busca no autocomplete; não afetam a vitória */
+  /** Títulos alternativos aceitos como acerto (ex.: "The Girl from Ipanema") */
   aliases: string[];
 }
 
-/** Item de GET /api/catalogo: só o necessário para o autocomplete */
-export interface ItemCatalogo {
-  id: string;
+/** Item de GET /api/busca: uma faixa da iTunes, sem ids nem links */
+export interface ResultadoBusca {
   titulo: string;
   artista: string;
-  categoria: Categoria;
-  aliases: string[];
+}
+
+export interface RespostaBusca {
+  resultados: ResultadoBusca[];
 }
 
 /** Resposta de GET /api/musica-do-dia. Nada aqui pode identificar a música. */
@@ -38,6 +58,8 @@ export interface MusicaDoDia {
   numeroDia: number;
   /** Caminho opaco do proxy: /api/audio/<token> */
   audioUrl: string;
+  /** Muda quando o conjunto de músicas da categoria muda; invalida o progresso salvo */
+  hashCatalogo: string;
 }
 
 /** Música do dia, revelada só no acerto ou na desistência */
@@ -50,10 +72,15 @@ export interface Revelacao {
 
 /** Corpo de POST /api/chutar */
 export interface PedidoChute {
-  palpiteId?: string;
+  /** Título escolhido no dropdown ou digitado; só ele conta para o acerto */
+  palpiteTitulo?: string;
+  /** Artista do item escolhido; vazio quando o jogador só digitou */
+  palpiteArtista?: string;
   desistir?: boolean;
   /** Data do desafio; só é aceita a de hoje ou a de ontem até 6h após a virada */
   data?: string;
+  /** Obrigatória: um valor exato de CATEGORIAS */
+  categoria?: string;
 }
 
 /** Resposta de POST /api/chutar */
@@ -67,7 +94,7 @@ export type TipoTentativa = "erro" | "pulo" | "acerto";
 
 export interface Tentativa {
   tipo: TipoTentativa;
-  /** id da música chutada (vazio quando é pulo) */
+  /** "Título – Artista" escolhido ou texto digitado (vazio quando é pulo) */
   texto: string;
 }
 
@@ -80,4 +107,6 @@ export interface EstadoJogo {
   status: StatusJogo;
   /** Preenchido quando o jogo acaba e o servidor revela a música */
   revelacao?: Revelacao;
+  /** hashCatalogo da categoria quando o progresso foi salvo */
+  hashCatalogo?: string;
 }
