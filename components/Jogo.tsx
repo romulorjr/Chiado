@@ -136,8 +136,10 @@ export default function Jogo({ categoria }: JogoProps) {
   }
 
   function atualizar(novo: EstadoJogo) {
-    salvarEstado(novo, categoria);
-    setCarga((c) => (c.fase === "pronto" ? { ...c, estado: novo } : c));
+    // Só é chamada depois do carregamento; a música (e o hash) não muda depois disso
+    if (carga.fase !== "pronto") return;
+    salvarEstado(novo, categoria, carga.musica.hashCatalogo);
+    setCarga({ ...carga, estado: novo });
   }
 
   /** Pede a música ao servidor quando o jogo acabou sem acerto */
@@ -159,7 +161,11 @@ export default function Jogo({ categoria }: JogoProps) {
     buscarJson<MusicaDoDia>(url, "Erro ao carregar a música.")
       .then((musica) => {
         if (cancelado) return;
-        setCarga({ fase: "pronto", musica, estado: carregarEstado(musica.data, categoria) });
+        setCarga({
+          fase: "pronto",
+          musica,
+          estado: carregarEstado(musica.data, categoria, musica.hashCatalogo),
+        });
       })
       .catch((erro: Error) => {
         if (cancelado) return;

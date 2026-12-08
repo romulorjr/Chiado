@@ -11,8 +11,9 @@ function chave(data: string, categoria: Categoria): string {
 
 /**
  * Versões antigas não são migradas: a música do dia pode ter mudado entre as
- * versões, e o progresso apontaria para outra música. Para descartar o
- * progresso de novo no futuro, suba a versão (v5) e inclua a v4 aqui.
+ * versões, e o progresso apontaria para outra música. Na v4, o progresso é
+ * descartado automaticamente quando o catálogo de uma categoria muda, via
+ * hashCatalogo.
  */
 const PREFIXOS_DESCARTADOS = [PREFIXO_V2, PREFIXO_V3];
 
@@ -32,14 +33,28 @@ function limparVersoesAntigas() {
   }
 }
 
-/** Só lê; a chave v4 é criada por salvarEstado, na primeira jogada */
-export function carregarEstado(data: string, categoria: Categoria): EstadoJogo {
+/**
+ * Só lê; a chave v4 é criada por salvarEstado, na primeira jogada.
+ * Progresso salvo com outro hashCatalogo (ou sem hash) é de antes de o
+ * catálogo da categoria mudar, e a música do dia pode ser outra: é ignorado.
+ */
+export function carregarEstado(
+  data: string,
+  categoria: Categoria,
+  hashCatalogo: string,
+): EstadoJogo {
   limparVersoesAntigas();
   try {
     const salvo = localStorage.getItem(chave(data, categoria));
     if (salvo) {
       const estado = JSON.parse(salvo) as EstadoJogo;
-      if (estado.data === data && Array.isArray(estado.tentativas)) return estado;
+      if (
+        estado.data === data &&
+        Array.isArray(estado.tentativas) &&
+        estado.hashCatalogo === hashCatalogo
+      ) {
+        return estado;
+      }
     }
   } catch {
     // localStorage indisponível ou JSON inválido: começa do zero
@@ -47,9 +62,12 @@ export function carregarEstado(data: string, categoria: Categoria): EstadoJogo {
   return estadoInicial(data);
 }
 
-export function salvarEstado(estado: EstadoJogo, categoria: Categoria) {
+export function salvarEstado(estado: EstadoJogo, categoria: Categoria, hashCatalogo: string) {
   try {
-    localStorage.setItem(chave(estado.data, categoria), JSON.stringify(estado));
+    localStorage.setItem(
+      chave(estado.data, categoria),
+      JSON.stringify({ ...estado, hashCatalogo } satisfies EstadoJogo),
+    );
   } catch {
     // Sem persistência (ex.: navegação privada); o jogo segue funcionando
   }

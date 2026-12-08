@@ -58,6 +58,8 @@ export interface MusicaDoDia {
   numeroDia: number;
   /** Caminho opaco do proxy: /api/audio/<token> */
   audioUrl: string;
+  /** Muda quando o conjunto de músicas da categoria muda; invalida o progresso salvo */
+  hashCatalogo: string;
 }
 
 /** Música do dia, revelada só no acerto ou na desistência */
@@ -105,4 +107,6 @@ export interface EstadoJogo {
   status: StatusJogo;
   /** Preenchido quando o jogo acaba e o servidor revela a música */
   revelacao?: Revelacao;
+  /** hashCatalogo da categoria quando o progresso foi salvo */
+  hashCatalogo?: string;
 }

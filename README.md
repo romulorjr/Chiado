@@ -57,8 +57,9 @@ scripts/
 ## Como funciona
 
 - **Categorias:** MPB, Sertanejo, Pagode, Funk, Trap e Pop. Toda música do dia pertence a uma categoria; não existe jogo geral.
-- **Sorteio:** cada categoria tem um ciclo do tamanho dela e uma ordem embaralhada com `HMAC` da categoria, do ciclo e da posição. Toda música aparece uma vez por ciclo da sua categoria.
-- **`GET /api/musica-do-dia?categoria=MPB`:** devolve só `{ data, numeroDia, audioUrl }`. Nada que identifique a música. A categoria é obrigatória e precisa ser exatamente um valor de `CATEGORIAS`. Sem categoria, a resposta é 400 com `{ "erro": "Categoria é obrigatória" }`. Categoria desconhecida dá 400, e categoria sem músicas dá 404.
+- **Sorteio:** cada categoria tem um ciclo do tamanho dela e uma ordem embaralhada com `HMAC` da categoria, do ciclo e da posição. Toda música aparece uma vez por ciclo da sua categoria. As músicas da categoria são ordenadas por id antes do sorteio, então a ordem no JSON não importa.
+- **`hashCatalogo`:** `HMAC-SHA256(AUDIO_SECRET, ids da categoria ordenados e separados por vírgula)`, em base64url, 16 caracteres. Muda quando uma música entra ou sai da categoria, e só isso muda a música do dia. Não identifica a música do dia, que não entra no cálculo.
+- **`GET /api/musica-do-dia?categoria=MPB`:** devolve só `{ data, numeroDia, audioUrl, hashCatalogo }`. Nada que identifique a música. A categoria é obrigatória e precisa ser exatamente um valor de `CATEGORIAS`. Sem categoria, a resposta é 400 com `{ "erro": "Categoria é obrigatória" }`. Categoria desconhecida dá 400, e categoria sem músicas dá 404.
 - **`GET /api/audio/<token>`:** proxy do preview de 30s da [iTunes Search API](https://itunes.apple.com/search). O token é `HMAC-SHA256(AUDIO_SECRET, "data:categoria")` em base64url (22 caracteres). Tokens do antigo jogo geral, sem categoria, dão 404. Até 6h depois da meia-noite UTC, o token de ontem continua valendo. O header `Range` é repassado para a Apple, então o `<audio>` recebe respostas 206.
 - **`GET /api/busca?termo=X`:** autocomplete com o acervo da iTunes (`country=BR`, até 15 faixas), não com o catálogo do jogo, para a lista não entregar quais músicas podem cair. Devolve só `{ resultados: [{ titulo, artista }] }`, sem repetir o mesmo par título/artista. Termos com menos de 3 letras devolvem lista vazia. O resultado fica 5 minutos em cache por termo normalizado. Erro ou timeout (8s) da iTunes devolve lista vazia com status 200. Limite de 30 pedidos por IP por minuto.
 - **Autocomplete:** a página busca 300ms depois da última tecla e mostra "Buscando..." enquanto espera. As setas ↑↓ e o mouse destacam um item, e Enter ou clique seleciona; o input passa a mostrar "Título – Artista". Também dá para chutar o texto digitado sem selecionar. Input vazio mostra "Selecione ou digite uma música" e não gasta tentativa.
@@ -68,7 +69,7 @@ scripts/
 - **Rate limit:** 10 pedidos por IP por minuto em `/api/chutar`. Passando disso, a resposta é 429 com `Retry-After`.
 - **Pontos:** calculados no cliente a partir da etapa em que o jogador acertou.
 - **Abas:** MPB, Sertanejo, Pagode, Pop, Funk e Trap. A aba fica na URL (`?aba=mpb`, `sertanejo`, `pagode`, `pop`, `funk`, `trap`), então F5 e o botão voltar mantêm a aba. Sem `?aba=`, abre MPB. Um slug desconhecido, como os antigos `top-hits` e `rock-nacional`, é trocado por `?aba=mpb`. Categoria sem músicas mostra "Em breve".
-- **Progresso:** salvo no `localStorage` com a chave `songless-br:v4:<slug>:YYYY-MM-DD`, um por categoria. A chave só é criada na primeira jogada. Ao carregar a página, todas as chaves `songless-br:v2:` e `songless-br:v3:` são apagadas sem migração, porque a música do dia pode ter mudado entre as versões. Para descartar o progresso de novo no futuro (por exemplo, num deploy que muda a música do dia), suba a versão para v5 e acrescente a v4 em `PREFIXOS_DESCARTADOS`, em `lib/progresso.ts`.
+- **Progresso:** salvo no `localStorage` com a chave `songless-br:v4:<slug>:YYYY-MM-DD`, um por categoria. A chave só é criada na primeira jogada. Ao carregar a página, todas as chaves `songless-br:v2:` e `songless-br:v3:` são apagadas sem migração, porque a música do dia pode ter mudado entre as versões. O progresso é descartado automaticamente quando o catálogo de uma categoria muda, via `hashCatalogo`: o valor salvo guarda o hash da época, e um progresso com hash diferente do atual (ou sem hash) é ignorado.
 
 ## Adicionando músicas
 
@@ -93,7 +94,7 @@ Formato de cada item:
 - `categoria`: `MPB`, `Sertanejo`, `Pagode`, `Funk`, `Trap` ou `Pop`.
 - `aliases`: títulos alternativos aceitos como acerto, como `"the girl from ipanema"`. Nome de artista em `aliases` não tem efeito, porque o chute compara só o título.
 
-Atenção: incluir ou reordenar itens muda a música dos dias seguintes.
+Atenção: incluir ou remover uma música muda a música do dia da categoria dela, já a partir do dia do deploy. O progresso de quem já jogou essa categoria no dia é descartado sozinho (veja `hashCatalogo`). Reordenar itens ou editar título, artista, aliases e `termoBusca` não muda a música do dia.
 
 ## Limitações conhecidas (v1)
 

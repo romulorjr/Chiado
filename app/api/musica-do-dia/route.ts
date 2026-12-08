@@ -1,5 +1,5 @@
 import { dataUTC, numeroDoDia } from "@/lib/jogo";
-import { lerCategoria, musicaDoDia } from "@/lib/servidor/catalogo";
+import { hashCatalogoCategoria, lerCategoria, musicaDoDia } from "@/lib/servidor/catalogo";
 import { tokenAudio } from "@/lib/servidor/token";
 import type { MusicaDoDia } from "@/lib/tipos";
 
@@ -30,6 +30,7 @@ export async function GET(request: Request) {
       data,
       numeroDia: numeroDoDia(data),
       audioUrl: `/api/audio/${tokenAudio(data, leitura.categoria)}`,
+      hashCatalogo: hashCatalogoCategoria(leitura.categoria),
     };
     return Response.json(corpo, { headers: { "Cache-Control": "no-store" } });
   } catch (erro) {

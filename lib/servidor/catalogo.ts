@@ -5,15 +5,42 @@ import { hmac } from "./segredo";
 
 export const musicas = musicasJson as MusicaCadastrada[];
 
+/**
+ * Músicas de cada categoria, ordenadas por id. A ordem do JSON não afeta o
+ * sorteio: a música do dia depende só do conjunto de ids da categoria, que é
+ * exatamente o que hashCatalogoCategoria mede.
+ */
 const porCategoria = new Map<Categoria, MusicaCadastrada[]>();
 for (const m of musicas) {
   const lista = porCategoria.get(m.categoria) ?? [];
   lista.push(m);
   porCategoria.set(m.categoria, lista);
 }
+for (const lista of porCategoria.values()) {
+  lista.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
 
 function musicasDaCategoria(categoria: Categoria): MusicaCadastrada[] {
   return porCategoria.get(categoria) ?? [];
+}
+
+const hashes = new Map<Categoria, string>();
+
+/**
+ * Identifica o conjunto de músicas de uma categoria: HMAC-SHA256 dos ids
+ * ordenados e separados por vírgula, em base64url, 16 caracteres. Muda quando
+ * uma música entra ou sai da categoria; não muda com edição de título,
+ * artista, aliases ou termoBusca, nem com reordenação do JSON. Com o segredo
+ * na chave, não dá para descobrir quais ids estão na categoria a partir dele.
+ * Categoria vazia gera o hash da string vazia.
+ */
+export function hashCatalogoCategoria(categoria: Categoria): string {
+  const guardado = hashes.get(categoria);
+  if (guardado) return guardado;
+  const ids = musicasDaCategoria(categoria).map((m) => m.id).join(",");
+  const hash = hmac("catalogo", ids).toString("base64url").slice(0, 16);
+  hashes.set(categoria, hash);
+  return hash;
 }
 
 export function categoriaTemMusicas(categoria: Categoria): boolean {
