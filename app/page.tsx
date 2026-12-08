@@ -1,4 +1,4 @@
-import Jogo from "@/components/Jogo";
+import JogoComAbas from "@/components/JogoComAbas";
 
 export default function Home() {
   return (
@@ -11,7 +11,7 @@ export default function Home() {
           Adivinhe a música brasileira do dia. Cada erro libera mais alguns segundos.
         </p>
       </header>
-      <Jogo />
+      <JogoComAbas />
     </main>
   );
 }

@@ -10,14 +10,15 @@ import {
   TOTAL_ETAPAS,
   TRECHOS_SEGUNDOS,
   desistir,
-  estadoInicial,
   formatarSegundos,
   etapaAtual,
   normalizar,
   registrarTentativa,
   segundosLiberados,
 } from "@/lib/jogo";
+import { carregarEstado, salvarEstado } from "@/lib/progresso";
 import type {
+  Categoria,
   EstadoJogo,
   MusicaDoDia,
   PedidoChute,
@@ -32,34 +33,20 @@ function buscaValida(texto: string): boolean {
   return normalizar(texto).length >= MINIMO_CARACTERES_BUSCA;
 }
 
-// v2: estados salvos com a mecânica antiga são ignorados
-const PREFIXO_STORAGE = "songless-br:v2:";
-
-function carregarEstado(data: string): EstadoJogo {
-  try {
-    const salvo = localStorage.getItem(PREFIXO_STORAGE + data);
-    if (salvo) {
-      const estado = JSON.parse(salvo) as EstadoJogo;
-      if (estado.data === data && Array.isArray(estado.tentativas)) return estado;
-    }
-  } catch {
-    // localStorage indisponível ou JSON inválido: começa do zero
-  }
-  return estadoInicial(data);
-}
-
-function salvarEstado(estado: EstadoJogo) {
-  try {
-    localStorage.setItem(PREFIXO_STORAGE + estado.data, JSON.stringify(estado));
-  } catch {
-    // Sem persistência (ex.: navegação privada); o jogo segue funcionando
+/** Erro de carregamento com o status HTTP, para tratar 404 como "Em breve" */
+class ErroHttp extends Error {
+  constructor(
+    public status: number,
+    mensagem: string,
+  ) {
+    super(mensagem);
   }
 }
 
 async function buscarJson<T>(url: string, mensagemErro: string): Promise<T> {
   const r = await fetch(url);
   const json = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((json as { erro?: string }).erro ?? mensagemErro);
+  if (!r.ok) throw new ErroHttp(r.status, (json as { erro?: string }).erro ?? mensagemErro);
   return json as T;
 }
 
@@ -78,9 +65,19 @@ async function postChutar(corpo: PedidoChute): Promise<RespostaChute> {
 type Carregamento =
   | { fase: "carregando" }
   | { fase: "erro"; mensagem: string }
+  | { fase: "em-breve" }
   | { fase: "pronto"; musica: MusicaDoDia; estado: EstadoJogo };
 
-export default function Jogo() {
+interface JogoProps {
+  /** Sem categoria, é o jogo geral (aba Top Hits) */
+  categoria?: Categoria;
+}
+
+/**
+ * Um jogo (geral ou de uma categoria). O pai troca a `key` ao mudar de aba,
+ * então cada aba começa com estado limpo e lê o próprio progresso salvo.
+ */
+export default function Jogo({ categoria }: JogoProps) {
   const [carga, setCarga] = useState<Carregamento>({ fase: "carregando" });
   const [texto, setTexto] = useState("");
   const [selecionada, setSelecionada] = useState<ResultadoBusca | null>(null);
@@ -140,7 +137,7 @@ export default function Jogo() {
   }
 
   function atualizar(novo: EstadoJogo) {
-    salvarEstado(novo);
+    salvarEstado(novo, categoria);
     setCarga((c) => (c.fase === "pronto" ? { ...c, estado: novo } : c));
   }
 
@@ -148,7 +145,7 @@ export default function Jogo() {
   async function revelar(base: EstadoJogo) {
     setEnviando(true);
     try {
-      const resposta = await postChutar({ desistir: true, data: base.data });
+      const resposta = await postChutar({ desistir: true, data: base.data, categoria });
       if (resposta.revelar) atualizar({ ...base, revelacao: resposta.revelar });
     } catch (e) {
       setAviso((e as Error).message);
@@ -159,21 +156,37 @@ export default function Jogo() {
 
   useEffect(() => {
     let cancelado = false;
-    buscarJson<MusicaDoDia>("/api/musica-do-dia", "Erro ao carregar a música.")
+    const url = categoria
+      ? `/api/musica-do-dia?categoria=${encodeURIComponent(categoria)}`
+      : "/api/musica-do-dia";
+    buscarJson<MusicaDoDia>(url, "Erro ao carregar a música.")
       .then((musica) => {
         if (cancelado) return;
-        setCarga({ fase: "pronto", musica, estado: carregarEstado(musica.data) });
+        setCarga({ fase: "pronto", musica, estado: carregarEstado(musica.data, categoria) });
       })
       .catch((erro: Error) => {
-        if (!cancelado) setCarga({ fase: "erro", mensagem: erro.message });
+        if (cancelado) return;
+        // 404 = categoria sem música disponível hoje
+        if (erro instanceof ErroHttp && erro.status === 404) setCarga({ fase: "em-breve" });
+        else setCarga({ fase: "erro", mensagem: erro.message });
       });
     return () => {
       cancelado = true;
     };
-  }, []);
+  }, [categoria]);
 
   if (carga.fase === "carregando") {
     return <p className="text-neutral-400">Carregando a música de hoje…</p>;
+  }
+  if (carga.fase === "em-breve") {
+    return (
+      <div className="text-center">
+        <p className="text-lg font-semibold">Em breve</p>
+        <p className="mt-1 text-sm text-neutral-400">
+          Ainda não há músicas suficientes nesta categoria. Tente outra aba.
+        </p>
+      </div>
+    );
   }
   if (carga.fase === "erro") {
     return <p className="text-rose-400">{carga.mensagem}</p>;
@@ -198,7 +211,7 @@ export default function Jogo() {
     setEnviando(true);
     let resposta: RespostaChute;
     try {
-      resposta = await postChutar({ ...pedido, data: estado.data });
+      resposta = await postChutar({ ...pedido, data: estado.data, categoria });
     } catch (erro) {
       // Falha de rede ou rate limit não gasta tentativa
       setAviso((erro as Error).message);
