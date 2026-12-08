@@ -3,10 +3,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import BuscaMusica, { rotuloMusica } from "./BuscaMusica";
 import Player from "./Player";
+import Dial from "./Dial";
 import Resumo from "./Resumo";
 import {
   MINIMO_CARACTERES_BUSCA,
-  PONTOS_POR_ETAPA,
   TOTAL_ETAPAS,
   TRECHOS_SEGUNDOS,
   desistir,
@@ -179,20 +179,20 @@ export default function Jogo({ categoria }: JogoProps) {
   }, [categoria]);
 
   if (carga.fase === "carregando") {
-    return <p className="text-neutral-400">Carregando a música de hoje…</p>;
+    return <p className="text-center">Carregando a música de hoje…</p>;
   }
   if (carga.fase === "em-breve") {
     return (
       <div className="text-center">
         <p className="text-lg font-semibold">Em breve</p>
-        <p className="mt-1 text-sm text-neutral-400">
+        <p className="mt-1">
           Ainda não há músicas suficientes nesta categoria. Tente outra aba.
         </p>
       </div>
     );
   }
   if (carga.fase === "erro") {
-    return <p className="text-rose-400">{carga.mensagem}</p>;
+    return <p className="text-center font-bold">{carga.mensagem}</p>;
   }
 
   const { musica, estado } = carga;
@@ -260,21 +260,16 @@ export default function Jogo({ categoria }: JogoProps) {
   const ultimaEtapa = etapa === TOTAL_ETAPAS - 1;
 
   return (
-    <div className="flex w-full flex-col items-center gap-8">
-      <p className="text-sm text-neutral-500">Desafio #{musica.numeroDia}</p>
+    <div className="flex w-full flex-col items-center gap-3">
+      <p className="text-center">Desafio #{musica.numeroDia}</p>
 
       {estado.status === "jogando" ? (
         <>
-          <Player audioUrl={musica.audioUrl} segundosLiberados={segundosLiberados(estado)} />
+          <Player audioUrl={musica.audioUrl} segundosLiberados={segundosLiberados(estado)} tentativas={estado.tentativas}>
+            <p className="text-center">Adivinhe a música de hoje em {categoria}.</p>
+          </Player>
 
-          <p className="text-sm text-neutral-400">
-            Tentativa {etapa + 1} de {TOTAL_ETAPAS} · vale{" "}
-            <span className="font-semibold text-emerald-400">
-              {PONTOS_POR_ETAPA[etapa]} pts
-            </span>
-          </p>
-
-          <form onSubmit={aoEnviarFormulario} className="flex w-full gap-2">
+          <form onSubmit={aoEnviarFormulario} className="flex w-full flex-col gap-3">
             <BuscaMusica
               texto={texto}
               onTextoChange={aoDigitar}
@@ -295,53 +290,58 @@ export default function Jogo({ categoria }: JogoProps) {
               type="submit"
               // Habilitado com input vazio para mostrar o aviso em vez de não fazer nada
               disabled={enviando}
-              className="rounded-lg bg-emerald-500 px-4 py-2 font-medium text-neutral-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              // Mantém o foco no campo: a lista não fecha (e o botão não se move) antes do clique
+              onMouseDown={(e) => e.preventDefault()}
+              className="h-12 rounded-xl border-2 border-marfim bg-agulha text-xl font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               Chutar
             </button>
           </form>
 
-          <div className="flex gap-6 text-sm text-neutral-400">
+          <div className="flex w-full flex-col items-center gap-3">
             {!ultimaEtapa && (
               <button
                 type="button"
                 onClick={pular}
                 disabled={enviando}
-                className="underline-offset-4 hover:text-neutral-200 hover:underline disabled:opacity-50"
+                className="h-12 w-full rounded-xl border-2 border-marfim text-xl font-bold disabled:opacity-50"
               >
-                Pular (+{formatarSegundos(TRECHOS_SEGUNDOS[etapa + 1] - TRECHOS_SEGUNDOS[etapa])})
+                Pular e ouvir até {formatarSegundos(TRECHOS_SEGUNDOS[etapa + 1])}
               </button>
             )}
             <button
               type="button"
               onClick={botaoDesistir}
               disabled={enviando}
-              className="underline-offset-4 hover:text-neutral-200 hover:underline disabled:opacity-50"
+              className="h-11 px-4 underline underline-offset-4 disabled:opacity-50"
             >
               Desistir
             </button>
           </div>
         </>
       ) : (
+        <>
+        <Dial tentativas={estado.tentativas} atual={estado.status === "venceu" ? etapa : -1} />
         <Resumo
           estado={estado}
           revelacao={estado.revelacao}
           revelando={enviando}
           onTentarRevelar={() => revelar(estado)}
         />
+        </>
       )}
 
-      {aviso && <p className="text-sm text-rose-400">{aviso}</p>}
+      {aviso && <p className="text-center font-bold">{aviso}</p>}
 
       {estado.tentativas.length > 0 && (
         <ol className="w-full space-y-2">
           {estado.tentativas.map((t, i) => (
             <li
               key={i}
-              className="flex items-center gap-3 rounded-lg border border-neutral-800 px-4 py-2 text-sm"
+              className="flex items-center gap-3 rounded-lg border-2 border-tinta bg-marfim px-4 py-2 text-tinta"
             >
-              <span>{t.tipo === "acerto" ? "✅" : t.tipo === "erro" ? "❌" : "⏭️"}</span>
-              <span className={t.tipo === "pulo" ? "text-neutral-500" : ""}>
+              <span>{t.tipo === "acerto" ? "✓" : t.tipo === "erro" ? "✕" : "»"}</span>
+              <span>
                 {t.tipo === "pulo" ? "Pulou" : t.texto}
               </span>
             </li>
