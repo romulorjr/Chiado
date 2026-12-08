@@ -2,11 +2,12 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, type KeyboardEvent } from "react";
+import IconeCategoria from "./IconeCategoria";
 import Jogo from "./Jogo";
 import { SLUG_CATEGORIA, categoriaDoSlug, type Categoria } from "@/lib/tipos";
 
 /** Abas na ordem de exibição */
-const ABAS: Categoria[] = ["MPB", "Sertanejo", "Pagode", "Pop", "Funk", "Trap"];
+const ABAS: Categoria[] = ["MPB", "Pagode", "Sertanejo", "Funk", "Trap", "Pop"];
 const PADRAO: Categoria = "MPB";
 const ID_PAINEL = "painel-jogo";
 
@@ -51,12 +52,10 @@ export default function JogoComAbas() {
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-8">
-      <div
-        role="tablist"
-        aria-label="Categorias"
-        className="-mx-6 flex w-[calc(100%+3rem)] gap-1 overflow-x-auto px-6 pb-1"
-      >
+    <div data-cat={SLUG_CATEGORIA[ativa]} className="radio min-h-dvh bg-esmalte">
+    <main className="mx-auto flex w-full max-w-md flex-col gap-3 px-5 py-4">
+      <h1 className="text-[40px] font-extrabold leading-tight">Chiado</h1>
+      <div role="tablist" aria-label="Categorias" className="grid grid-cols-3 gap-1.5">
         {ABAS.map((categoria, i) => {
           const selecionada = categoria === ativa;
           return (
@@ -73,17 +72,19 @@ export default function JogoComAbas() {
               tabIndex={selecionada ? 0 : -1}
               onClick={() => selecionar(categoria)}
               onKeyDown={aoTeclar}
-              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                selecionada
-                  ? "bg-emerald-500 text-neutral-950"
-                  : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+              className={`relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-lg border-[3px] text-[15px] ${
+                selecionada ? "border-marfim bg-luz font-extrabold text-tinta" : "border-tinta bg-tinta"
               }`}
             >
+              {selecionada && <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-agulha" />}
+              <IconeCategoria categoria={categoria} />
               {categoria}
             </button>
           );
         })}
       </div>
+
+      <div aria-hidden="true" className="h-2.5" style={{ background: "var(--tela)" }} />
 
       <div
         role="tabpanel"
@@ -94,6 +95,7 @@ export default function JogoComAbas() {
         {/* key: trocar de aba desmonta o jogo anterior (para o áudio e limpa o estado) */}
         <Jogo key={ativa} categoria={ativa} />
       </div>
+    </main>
     </div>
   );
 }
