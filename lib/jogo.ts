@@ -42,6 +42,25 @@ export function normalizar(texto: string): string {
     .trim();
 }
 
+/** Termos de busca mais curtos que isso não chegam à iTunes */
+export const MINIMO_CARACTERES_BUSCA = 3;
+
+/**
+ * Normalização do chute: sem acentos, minúsculas, sem trechos entre
+ * parênteses/colchetes ("(Ao Vivo)", "[Remix]", "(feat. X)") e sem sufixos
+ * " - Remastered". Pontuação no meio do título é mantida.
+ */
+export function normalizarTitulo(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\(.*?\)|\[.*?\]/g, "")
+    .replace(/\s+-\s+.*$/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** id de catálogo a partir de título e artista: "tempo-perdido-legiao-urbana" */
 export function idMusica(titulo: string, artista: string): string {
   return normalizar(`${titulo} ${artista}`).replace(/ /g, "-");

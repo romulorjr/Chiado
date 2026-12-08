@@ -22,17 +22,18 @@ export interface MusicaCadastrada {
   respostaTitulo: string;
   respostaArtista: string;
   categoria: Categoria;
-  /** Termos extras de busca no autocomplete; não afetam a vitória */
+  /** Títulos alternativos aceitos como acerto (ex.: "The Girl from Ipanema") */
   aliases: string[];
 }
 
-/** Item de GET /api/catalogo: só o necessário para o autocomplete */
-export interface ItemCatalogo {
-  id: string;
+/** Item de GET /api/busca: uma faixa da iTunes, sem ids nem links */
+export interface ResultadoBusca {
   titulo: string;
   artista: string;
-  categoria: Categoria;
-  aliases: string[];
+}
+
+export interface RespostaBusca {
+  resultados: ResultadoBusca[];
 }
 
 /** Resposta de GET /api/musica-do-dia. Nada aqui pode identificar a música. */
@@ -55,7 +56,10 @@ export interface Revelacao {
 
 /** Corpo de POST /api/chutar */
 export interface PedidoChute {
-  palpiteId?: string;
+  /** Título escolhido no dropdown ou digitado; só ele conta para o acerto */
+  palpiteTitulo?: string;
+  /** Artista do item escolhido; vazio quando o jogador só digitou */
+  palpiteArtista?: string;
   desistir?: boolean;
   /** Data do desafio; só é aceita a de hoje ou a de ontem até 6h após a virada */
   data?: string;
@@ -74,7 +78,7 @@ export type TipoTentativa = "erro" | "pulo" | "acerto";
 
 export interface Tentativa {
   tipo: TipoTentativa;
-  /** id da música chutada (vazio quando é pulo) */
+  /** "Título – Artista" escolhido ou texto digitado (vazio quando é pulo) */
   texto: string;
 }
 

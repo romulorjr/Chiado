@@ -36,7 +36,7 @@ app/
   api/musica-do-dia/route.ts # Data, número do desafio e caminho opaco do áudio
   api/audio/[token]/route.ts # Proxy do preview da iTunes (com Range)
   api/chutar/route.ts        # Valida o chute, revela a música, rate limit
-  api/catalogo/route.ts      # Lista pública para o autocomplete
+  api/busca/route.ts         # Autocomplete: busca na iTunes, com cache e rate limit
 components/
   Jogo.tsx                   # Estado do jogo, chutes, pulos, localStorage
   BuscaMusica.tsx            # Autocomplete (dropdown acima do input, teclado e mouse)
@@ -46,7 +46,6 @@ data/
   musicas.json               # Catálogo de músicas
 lib/
   jogo.ts                    # Regras usadas no cliente: etapas, pontuação, datas
-  busca.ts                   # Índice Fuse.js do autocomplete
   itunes.ts                  # Cliente da iTunes Search API (só servidor)
   tipos.ts                   # Tipos compartilhados
   servidor/                  # Só servidor: segredo, token, seleção do dia, rate limit
@@ -61,9 +60,9 @@ scripts/
 - **Jogo por categoria:** com uma categoria, o sorteio usa só as músicas dela, com um ciclo do tamanho da categoria e uma ordem própria (`HMAC` da categoria, do ciclo e da posição). Sem categoria, é o jogo geral, igual ao de antes. A música do jogo geral nunca é a de uma categoria no mesmo dia: se o sorteio da categoria cair nela, entra a próxima da ordem. Se não sobrar nenhuma (categoria de 1 música que é a do jogo geral), a categoria responde 404 naquele dia.
 - **`GET /api/musica-do-dia[?categoria=MPB]`:** devolve só `{ data, numeroDia, audioUrl }`. Nada que identifique a música. A categoria precisa ser exatamente um valor de `CATEGORIAS` (com espaço codificado: `?categoria=Rock%20Nacional`). Categoria desconhecida dá 400, e categoria sem músicas dá 404.
 - **`GET /api/audio/<token>`:** proxy do preview de 30s da [iTunes Search API](https://itunes.apple.com/search). O token é `HMAC-SHA256(AUDIO_SECRET, data)` em base64url (22 caracteres), ou `HMAC-SHA256(AUDIO_SECRET, "data:categoria")` no jogo de uma categoria. Até 6h depois da meia-noite UTC, o token de ontem continua valendo. O header `Range` é repassado para a Apple, então o `<audio>` recebe respostas 206.
-- **`GET /api/catalogo`:** devolve `[{ id, titulo, artista, categoria, aliases }]` em ordem alfabética, gerado no build. O cliente baixa a lista uma vez e busca localmente com Fuse.js. O índice tem título, artista, aliases e "título artista", todos sem acentos, com `threshold: 0.3` e `ignoreLocation: true`.
-- **Autocomplete:** o jogador precisa escolher uma música da lista. As setas ↑↓ e o mouse destacam um item, e Enter ou clique seleciona. Depois disso, o input mostra "Título – Artista". Enter sem nada selecionado mostra "Selecione uma música da lista".
-- **`POST /api/chutar`:** recebe `{ palpiteId, data? }` e devolve `{ correto, revelar? }`. O servidor busca o título do `palpiteId` no catálogo e compara com o título da música do dia, sem acentos, caixa ou pontuação. Por isso, qualquer versão com o mesmo título vale, e o reveal mostra sempre a versão que tocou. `{ desistir: true }` devolve só `{ revelar }`. O cliente manda esse pedido depois da última tentativa errada ou quando o jogador clica em "Desistir".
+- **`GET /api/busca?termo=X`:** autocomplete com o acervo da iTunes (`country=BR`, até 15 faixas), não com o catálogo do jogo, para a lista não entregar quais músicas podem cair. Devolve só `{ resultados: [{ titulo, artista }] }`, sem repetir o mesmo par título/artista. Termos com menos de 3 letras devolvem lista vazia. O resultado fica 5 minutos em cache por termo normalizado. Erro ou timeout (8s) da iTunes devolve lista vazia com status 200. Limite de 30 pedidos por IP por minuto.
+- **Autocomplete:** a página busca 300ms depois da última tecla e mostra "Buscando..." enquanto espera. As setas ↑↓ e o mouse destacam um item, e Enter ou clique seleciona; o input passa a mostrar "Título – Artista". Também dá para chutar o texto digitado sem selecionar. Input vazio mostra "Selecione ou digite uma música" e não gasta tentativa.
+- **`POST /api/chutar`:** recebe `{ palpiteTitulo, palpiteArtista, data? }` e devolve `{ correto, revelar? }`. O servidor aplica `normalizarTitulo` (sem acentos, minúsculas, sem trechos entre parênteses ou colchetes e sem sufixo " - ...") ao palpite, ao título da música do dia e a cada alias. Basta bater com um deles. O artista não conta, e o reveal mostra sempre a versão que tocou. `{ desistir: true }` devolve só `{ revelar }`. O cliente manda esse pedido depois da última tentativa errada ou quando o jogador clica em "Desistir".
 - **`categoria` no chute:** campo opcional com as mesmas regras do query param. Sem ele, o chute vale para o jogo geral.
 - **`data` no chute:** campo opcional que escolhe entre os desafios ainda abertos, ou seja, hoje e ontem nas 6h depois da virada. Qualquer outra data recebe erro 400.
 - **Rate limit:** 10 pedidos por IP por minuto em `/api/chutar`. Passando disso, a resposta é 429 com `Retry-After`.
@@ -91,7 +90,7 @@ Formato de cada item:
 
 - `id`: título e artista sem acentos, separados por hífen. Depois de publicado, nunca muda. Outra versão da mesma música ganha um sufixo descritivo: `tempo-perdido-legiao-urbana-ao-vivo-1994`.
 - `categoria`: `MPB`, `Rock Nacional`, `Sertanejo`, `Pagode`, `Funk`, `Trap` ou `Pop`.
-- `aliases`: termos extras de busca. Não contam para a vitória.
+- `aliases`: títulos alternativos aceitos como acerto, como `"the girl from ipanema"`. Nome de artista em `aliases` não tem efeito, porque o chute compara só o título.
 
 Atenção: incluir ou reordenar itens muda a música dos dias seguintes.
 
@@ -99,6 +98,7 @@ Atenção: incluir ou reordenar itens muda a música dos dias seguintes.
 
 - Quem abrir `/api/audio/<token>` numa aba ouve os 30s inteiros do preview, sem passar pelos limites dos trechos.
 - O link do Spotify é uma busca, não a faixa exata.
-- O rate limit fica em memória: vale por instância e zera em cold start. Ele só atrasa quem tenta todas as músicas, não impede.
+- A iTunes tem um limite não oficial de cerca de 20 pedidos por minuto por IP, e todas as buscas saem do IP do servidor. O cache de 5 minutos ajuda só com termos repetidos.
+- O rate limit e o cache ficam em memória: vale por instância e zera em cold start. Ele só atrasa quem tenta todas as músicas, não impede.
 - O limite de tentativas por dia é controlado pelo cliente. Qualquer um pode chamar `/api/chutar` direto ou pedir `desistir`.
 - O IP vem de `x-forwarded-for`, que a Vercel preenche. Fora da Vercel, o cliente consegue forjar esse header.

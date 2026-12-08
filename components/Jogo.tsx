@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import BuscaMusica from "./BuscaMusica";
+import BuscaMusica, { rotuloMusica } from "./BuscaMusica";
 import Player from "./Player";
 import Resumo from "./Resumo";
-import { rotuloMusica } from "@/lib/busca";
 import {
+  MINIMO_CARACTERES_BUSCA,
   PONTOS_POR_ETAPA,
   TOTAL_ETAPAS,
   TRECHOS_SEGUNDOS,
@@ -13,16 +13,24 @@ import {
   estadoInicial,
   formatarSegundos,
   etapaAtual,
+  normalizar,
   registrarTentativa,
   segundosLiberados,
 } from "@/lib/jogo";
 import type {
   EstadoJogo,
-  ItemCatalogo,
   MusicaDoDia,
   PedidoChute,
+  RespostaBusca,
   RespostaChute,
+  ResultadoBusca,
 } from "@/lib/tipos";
+
+const DEBOUNCE_BUSCA_MS = 300;
+
+function buscaValida(texto: string): boolean {
+  return normalizar(texto).length >= MINIMO_CARACTERES_BUSCA;
+}
 
 // v2: estados salvos com a mecânica antiga são ignorados
 const PREFIXO_STORAGE = "songless-br:v2:";
@@ -70,18 +78,66 @@ async function postChutar(corpo: PedidoChute): Promise<RespostaChute> {
 type Carregamento =
   | { fase: "carregando" }
   | { fase: "erro"; mensagem: string }
-  | {
-      fase: "pronto";
-      musica: MusicaDoDia;
-      catalogo: ItemCatalogo[];
-      estado: EstadoJogo;
-    };
+  | { fase: "pronto"; musica: MusicaDoDia; estado: EstadoJogo };
 
 export default function Jogo() {
   const [carga, setCarga] = useState<Carregamento>({ fase: "carregando" });
-  const [selecionada, setSelecionada] = useState<ItemCatalogo | null>(null);
+  const [texto, setTexto] = useState("");
+  const [selecionada, setSelecionada] = useState<ResultadoBusca | null>(null);
+  const [resultados, setResultados] = useState<ResultadoBusca[]>([]);
+  const [buscando, setBuscando] = useState(false);
+  const [avisoBusca, setAvisoBusca] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+
+  // Busca na iTunes 300ms depois da última tecla; respostas antigas são canceladas
+  useEffect(() => {
+    if (selecionada || !buscaValida(texto)) return;
+    const controle = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/busca?termo=${encodeURIComponent(texto.trim())}`, {
+          signal: controle.signal,
+        });
+        const json = (await r.json().catch(() => ({ resultados: [] }))) as RespostaBusca;
+        if (controle.signal.aborted) return;
+        setResultados(r.ok ? json.resultados : []);
+        setAvisoBusca(
+          r.status === 429 ? "Muitas buscas seguidas. Espere um pouco." : null,
+        );
+      } catch {
+        if (controle.signal.aborted) return;
+        setResultados([]);
+        setAvisoBusca("Busca indisponível no momento.");
+      }
+      setBuscando(false);
+    }, DEBOUNCE_BUSCA_MS);
+    return () => {
+      clearTimeout(timer);
+      controle.abort();
+    };
+  }, [texto, selecionada]);
+
+  function aoDigitar(valor: string) {
+    setTexto(valor);
+    setSelecionada(null);
+    setAviso(null);
+    setAvisoBusca(null);
+    if (buscaValida(valor)) {
+      setBuscando(true);
+    } else {
+      setBuscando(false);
+      setResultados([]);
+    }
+  }
+
+  function limparBusca() {
+    setTexto("");
+    setSelecionada(null);
+    setResultados([]);
+    setBuscando(false);
+    setAvisoBusca(null);
+  }
 
   function atualizar(novo: EstadoJogo) {
     salvarEstado(novo);
@@ -103,13 +159,10 @@ export default function Jogo() {
 
   useEffect(() => {
     let cancelado = false;
-    Promise.all([
-      buscarJson<MusicaDoDia>("/api/musica-do-dia", "Erro ao carregar a música."),
-      buscarJson<ItemCatalogo[]>("/api/catalogo", "Erro ao carregar o catálogo."),
-    ])
-      .then(([musica, catalogo]) => {
+    buscarJson<MusicaDoDia>("/api/musica-do-dia", "Erro ao carregar a música.")
+      .then((musica) => {
         if (cancelado) return;
-        setCarga({ fase: "pronto", musica, catalogo, estado: carregarEstado(musica.data) });
+        setCarga({ fase: "pronto", musica, estado: carregarEstado(musica.data) });
       })
       .catch((erro: Error) => {
         if (!cancelado) setCarga({ fase: "erro", mensagem: erro.message });
@@ -126,26 +179,26 @@ export default function Jogo() {
     return <p className="text-rose-400">{carga.mensagem}</p>;
   }
 
-  const { musica, catalogo, estado } = carga;
-
-  function rotuloDoId(id: string): string {
-    const item = catalogo.find((m) => m.id === id);
-    return item ? rotuloMusica(item) : id;
-  }
+  const { musica, estado } = carga;
 
   async function chutar() {
     if (enviando) return;
-    if (!selecionada) {
-      setAviso("Selecione uma música da lista");
+    const digitado = texto.trim();
+    if (!selecionada && !digitado) {
+      setAviso("Selecione ou digite uma música");
       return;
     }
-    const palpiteId = selecionada.id;
+    // Item do dropdown: manda título e artista dele. Texto livre: só o título.
+    const pedido: PedidoChute = selecionada
+      ? { palpiteTitulo: selecionada.titulo, palpiteArtista: selecionada.artista }
+      : { palpiteTitulo: digitado, palpiteArtista: "" };
+    const rotulo = selecionada ? rotuloMusica(selecionada) : digitado;
 
     setAviso(null);
     setEnviando(true);
     let resposta: RespostaChute;
     try {
-      resposta = await postChutar({ palpiteId, data: estado.data });
+      resposta = await postChutar({ ...pedido, data: estado.data });
     } catch (erro) {
       // Falha de rede ou rate limit não gasta tentativa
       setAviso((erro as Error).message);
@@ -153,16 +206,16 @@ export default function Jogo() {
       return;
     }
     setEnviando(false);
-    setSelecionada(null);
+    limparBusca();
 
     if (resposta.correto) {
       atualizar({
-        ...registrarTentativa(estado, { tipo: "acerto", texto: palpiteId }),
+        ...registrarTentativa(estado, { tipo: "acerto", texto: rotulo }),
         revelacao: resposta.revelar,
       });
       return;
     }
-    const novo = registrarTentativa(estado, { tipo: "erro", texto: palpiteId });
+    const novo = registrarTentativa(estado, { tipo: "erro", texto: rotulo });
     atualizar(novo);
     if (novo.status === "perdeu") await revelar(novo);
   }
@@ -174,6 +227,7 @@ export default function Jogo() {
 
   async function pular() {
     setAviso(null);
+    limparBusca();
     const novo = registrarTentativa(estado, { tipo: "pulo", texto: "" });
     atualizar(novo);
     if (novo.status === "perdeu") await revelar(novo);
@@ -206,12 +260,16 @@ export default function Jogo() {
 
           <form onSubmit={aoEnviarFormulario} className="flex w-full gap-2">
             <BuscaMusica
-              // Remonta a cada tentativa para limpar o texto do input
-              key={estado.tentativas.length}
-              catalogo={catalogo}
+              texto={texto}
+              onTextoChange={aoDigitar}
+              resultados={resultados}
+              buscando={buscando}
+              aviso={avisoBusca}
+              podeAbrir={buscaValida(texto)}
               selecionada={selecionada}
               onSelecionar={(item) => {
                 setSelecionada(item);
+                setTexto(rotuloMusica(item));
                 setAviso(null);
               }}
               onEnter={() => void chutar()}
@@ -219,7 +277,8 @@ export default function Jogo() {
             />
             <button
               type="submit"
-              disabled={!selecionada || enviando}
+              // Habilitado com input vazio para mostrar o aviso em vez de não fazer nada
+              disabled={enviando}
               className="rounded-lg bg-emerald-500 px-4 py-2 font-medium text-neutral-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Chutar
@@ -267,7 +326,7 @@ export default function Jogo() {
             >
               <span>{t.tipo === "acerto" ? "✅" : t.tipo === "erro" ? "❌" : "⏭️"}</span>
               <span className={t.tipo === "pulo" ? "text-neutral-500" : ""}>
-                {t.tipo === "pulo" ? "Pulou" : rotuloDoId(t.texto)}
+                {t.tipo === "pulo" ? "Pulou" : t.texto}
               </span>
             </li>
           ))}

@@ -1,13 +1,41 @@
 import { buscarFaixa } from "@/lib/itunes";
-import { dataUTC, normalizar } from "@/lib/jogo";
-import { buscarPorId, lerCategoria, musicaDoDia } from "@/lib/servidor/catalogo";
+import { dataUTC, normalizar, normalizarTitulo } from "@/lib/jogo";
+import { lerCategoria, musicaDoDia, musicas } from "@/lib/servidor/catalogo";
 import { datasAceitas } from "@/lib/servidor/datas";
-import { consumir, ipDaRequisicao } from "@/lib/servidor/limite";
+import { criarLimitador, ipDaRequisicao } from "@/lib/servidor/limite";
 import type { MusicaCadastrada, PedidoChute, Revelacao, RespostaChute } from "@/lib/tipos";
 
 export const dynamic = "force-dynamic";
 
-const TAMANHO_MAXIMO_ID = 200;
+const TAMANHO_MAXIMO_TEXTO = 200;
+const consumir = criarLimitador(10);
+
+// Sem espaços, para "jorge benjor" casar com "Jorge Ben Jor"
+const semEspacos = (s: string) => normalizar(s).replace(/ /g, "");
+const ARTISTAS_DO_CATALOGO = new Set(musicas.map((m) => semEspacos(m.respostaArtista)));
+
+/**
+ * Aliases que valem como título. Muitos aliases do catálogo são nome de
+ * artista ("legião", "tom jobim"), da época em que serviam para a busca. Como
+ * só o título conta, são ignorados os aliases feitos só de palavras do artista
+ * da música e os iguais ao nome de qualquer artista do catálogo.
+ */
+function aliasesDeTitulo(musica: MusicaCadastrada): string[] {
+  const palavrasArtista = new Set(normalizar(musica.respostaArtista).split(" "));
+  return musica.aliases.filter((alias) => {
+    const palavras = normalizar(alias).split(" ").filter(Boolean);
+    return !palavras.every((p) => palavrasArtista.has(p)) && !ARTISTAS_DO_CATALOGO.has(semEspacos(alias));
+  });
+}
+
+/** Acerta se o título bater com o título da música do dia ou com um alias de título */
+function acertou(palpiteTitulo: string, doDia: MusicaCadastrada): boolean {
+  const palpite = normalizarTitulo(palpiteTitulo);
+  if (!palpite) return false;
+  return [doDia.respostaTitulo, ...aliasesDeTitulo(doDia)].some(
+    (t) => normalizarTitulo(t) === palpite,
+  );
+}
 
 function erro(status: number, mensagem: string, headers?: HeadersInit) {
   return Response.json({ erro: mensagem }, { status, headers });
@@ -27,8 +55,9 @@ async function revelar(musica: MusicaCadastrada): Promise<Revelacao> {
 
 /**
  * POST /api/chutar
- * { palpiteId } -> { correto, revelar? }. Acerta quem escolhe qualquer música
- * com o mesmo título normalizado da do dia; o reveal mostra sempre a do dia.
+ * { palpiteTitulo, palpiteArtista } -> { correto, revelar? }. Acerta quem
+ * manda o título (ou um alias) da música do dia, depois de normalizarTitulo.
+ * O artista não conta; o reveal mostra sempre a versão do dia.
  * { desistir: true } -> { revelar }.
  * { categoria } opcional escolhe o jogo da categoria; sem ela, o jogo geral.
  */
@@ -48,7 +77,7 @@ export async function POST(request: Request) {
   }
   if (typeof corpo !== "object" || corpo === null) return erro(400, "Corpo JSON inválido.");
 
-  const { palpiteId, desistir, data: dataPedida } = corpo;
+  const { palpiteTitulo, palpiteArtista, desistir, data: dataPedida } = corpo;
 
   // Sem categoria, vale o jogo geral do dia
   const leitura = lerCategoria(corpo.categoria);
@@ -76,14 +105,22 @@ export async function POST(request: Request) {
     return Response.json(resposta, semCache);
   }
 
-  if (typeof palpiteId !== "string" || palpiteId.length > TAMANHO_MAXIMO_ID) {
-    return erro(400, "palpiteId inválido.");
+  if (
+    typeof palpiteTitulo !== "string" ||
+    !palpiteTitulo.trim() ||
+    palpiteTitulo.length > TAMANHO_MAXIMO_TEXTO
+  ) {
+    return erro(400, "palpiteTitulo inválido.");
+  }
+  // O artista não conta para o acerto; só é validado como texto opcional
+  if (
+    palpiteArtista !== undefined &&
+    (typeof palpiteArtista !== "string" || palpiteArtista.length > TAMANHO_MAXIMO_TEXTO)
+  ) {
+    return erro(400, "palpiteArtista inválido.");
   }
 
-  const palpite = buscarPorId(palpiteId);
-  const correto =
-    palpite !== undefined &&
-    normalizar(palpite.respostaTitulo) === normalizar(doDia.respostaTitulo);
+  const correto = acertou(palpiteTitulo, doDia);
 
   const resposta: RespostaChute = correto
     ? { correto: true, revelar: await revelar(doDia) }
