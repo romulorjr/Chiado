@@ -2,6 +2,7 @@ export const CATEGORIAS = [
   "MPB",
   "Rock Nacional",
   "Sertanejo",
+  "Pagode",
   "Funk",
   "Trap",
   "Pop",

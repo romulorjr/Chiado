@@ -72,7 +72,7 @@ scripts/
 
 ## Adicionando músicas
 
-1. Rode `npm run enrich -- "tempo perdido legiao urbana"`. O script mostra os 3 primeiros resultados da iTunes e imprime um item pronto para colar. A categoria vem do gênero da iTunes: Bossa Nova, Forró, Samba, Pagode, MPB e Brazilian viram MPB; Sertanejo, Rock (Rock Nacional), Baile Funk (Funk), Hip-Hop/Rap (Trap) e Pop têm categoria própria; o resto vira Pop. Ele avisa quando um resultado não tem preview (essa música não pode entrar), quando a categoria precisa de revisão (Hip-Hop/Rap e gêneros sem mapeamento), quando o título tem "(Ao Vivo)" ou parecido e quando o id já existe.
+1. Rode `npm run enrich -- "tempo perdido legiao urbana"`. O script mostra os 3 primeiros resultados da iTunes e imprime um item pronto para colar. A categoria vem do gênero da iTunes: Bossa Nova, Forró, MPB e Brazilian viram MPB; Samba e Pagode viram Pagode; Sertanejo, Rock (Rock Nacional), Baile Funk (Funk), Hip-Hop/Rap (Trap) e Pop têm categoria própria; o resto vira Pop. Ele avisa quando um resultado não tem preview (essa música não pode entrar), quando a categoria precisa de revisão (Hip-Hop/Rap e gêneros sem mapeamento), quando o título tem "(Ao Vivo)" ou parecido e quando o id já existe.
 2. Revise o item, preencha `aliases` e cole em `data/musicas.json`.
 3. Rode `npm run validate:catalogo`. Ele sai com código 1 e mostra `arquivo:linha [id] motivo` para cada problema: id repetido, id fora do formato, categoria inexistente, campo vazio ou `aliases` inválido.
 
@@ -90,7 +90,7 @@ Formato de cada item:
 ```
 
 - `id`: título e artista sem acentos, separados por hífen. Depois de publicado, nunca muda. Outra versão da mesma música ganha um sufixo descritivo: `tempo-perdido-legiao-urbana-ao-vivo-1994`.
-- `categoria`: `MPB`, `Rock Nacional`, `Sertanejo`, `Funk`, `Trap` ou `Pop`.
+- `categoria`: `MPB`, `Rock Nacional`, `Sertanejo`, `Pagode`, `Funk`, `Trap` ou `Pop`.
 - `aliases`: termos extras de busca. Não contam para a vitória.
 
 Atenção: incluir ou reordenar itens muda a música dos dias seguintes.

@@ -19,8 +19,8 @@ interface ResultadoITunes {
 const GENERO_PARA_CATEGORIA: Record<string, Categoria> = {
   "Bossa Nova": "MPB",
   "Forró": "MPB",
-  Samba: "MPB",
-  Pagode: "MPB",
+  Samba: "Pagode",
+  Pagode: "Pagode",
   MPB: "MPB",
   Brazilian: "MPB",
   Sertanejo: "Sertanejo",
