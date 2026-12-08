@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Barlow_Semi_Condensed } from "next/font/google";
 import "./globals.css";
 
-const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const barlow = Barlow_Semi_Condensed({ variable: "--font-barlow", subsets: ["latin"], weight: ["500", "700", "800"] });
 
 export const metadata: Metadata = {
-  title: "Songless Brasil",
+  title: "Chiado",
   description: "Adivinhe a música brasileira do dia ouvindo só alguns segundos.",
 };
 
@@ -16,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${geist.variable} antialiased`}>{children}</body>
+      <body className={`${barlow.variable} antialiased`}>{children}</body>
     </html>
   );
 }
