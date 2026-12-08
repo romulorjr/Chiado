@@ -68,7 +68,7 @@ scripts/
 - **Rate limit:** 10 pedidos por IP por minuto em `/api/chutar`. Passando disso, a resposta é 429 com `Retry-After`.
 - **Pontos:** calculados no cliente a partir da etapa em que o jogador acertou.
 - **Abas:** MPB, Sertanejo, Pagode, Pop, Funk e Trap. A aba fica na URL (`?aba=mpb`, `sertanejo`, `pagode`, `pop`, `funk`, `trap`), então F5 e o botão voltar mantêm a aba. Sem `?aba=`, abre MPB. Um slug desconhecido, como os antigos `top-hits` e `rock-nacional`, é trocado por `?aba=mpb`. Categoria sem músicas mostra "Em breve".
-- **Progresso:** salvo no `localStorage` com a chave `songless-br:v4:<slug>:YYYY-MM-DD`, um por categoria. Na primeira visita depois da atualização, as chaves `songless-br:v3:` viram v4 (o antigo jogo geral vai para MPB, e o progresso de MPB tem prioridade se os dois existirem). Rock Nacional e tudo da v2 são apagados.
+- **Progresso:** salvo no `localStorage` com a chave `songless-br:v4:<slug>:YYYY-MM-DD`, um por categoria. A chave só é criada na primeira jogada. Ao carregar a página, todas as chaves `songless-br:v2:` e `songless-br:v3:` são apagadas sem migração, porque a música do dia pode ter mudado entre as versões. Para descartar o progresso de novo no futuro (por exemplo, num deploy que muda a música do dia), suba a versão para v5 e acrescente a v4 em `PREFIXOS_DESCARTADOS`, em `lib/progresso.ts`.
 
 ## Adicionando músicas
 

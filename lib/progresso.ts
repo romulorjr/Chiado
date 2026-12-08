@@ -1,5 +1,5 @@
 import { estadoInicial } from "./jogo";
-import { CATEGORIAS, SLUG_CATEGORIA, type Categoria, type EstadoJogo } from "./tipos";
+import { SLUG_CATEGORIA, type Categoria, type EstadoJogo } from "./tipos";
 
 const PREFIXO_V4 = "songless-br:v4:";
 const PREFIXO_V3 = "songless-br:v3:";
@@ -10,54 +10,31 @@ function chave(data: string, categoria: Categoria): string {
 }
 
 /**
- * Nome usado na chave da v3 -> slug da v4. A v3 gravava o nome exato da
- * categoria ("MPB", "Rock Nacional") e "geral" para o jogo geral.
- * Ordem importa: "MPB" vem antes de "geral", para o progresso de MPB ganhar
- * quando os dois existirem. "Rock Nacional" não está aqui: é descartado.
+ * Versões antigas não são migradas: a música do dia pode ter mudado entre as
+ * versões, e o progresso apontaria para outra música. Para descartar o
+ * progresso de novo no futuro, suba a versão (v5) e inclua a v4 aqui.
  */
-const MIGRACAO_V3: [string, string][] = [
-  ...CATEGORIAS.map((c): [string, string] => [c, SLUG_CATEGORIA[c]]),
-  ["geral", SLUG_CATEGORIA.MPB],
-];
+const PREFIXOS_DESCARTADOS = [PREFIXO_V2, PREFIXO_V3];
 
-let migrado = false;
+let limpo = false;
 
-/**
- * Migra uma vez por carregamento de página: v3 -> v4 conforme MIGRACAO_V3;
- * o resto da v3 (Rock Nacional) e toda a v2 são apagados. Nunca sobrescreve
- * uma chave v4 que já exista.
- */
-function migrar() {
-  if (migrado) return;
-  migrado = true;
+/** Uma vez por carregamento de página, apaga todas as chaves das versões antigas */
+function limparVersoesAntigas() {
+  if (limpo) return;
+  limpo = true;
   try {
-    const chaves = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(
-      (k): k is string => k !== null,
+    const antigas = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(
+      (k): k is string => k !== null && PREFIXOS_DESCARTADOS.some((p) => k.startsWith(p)),
     );
-    for (const k of chaves) {
-      if (k.startsWith(PREFIXO_V2)) localStorage.removeItem(k);
-    }
-    const v3 = chaves.filter((k) => k.startsWith(PREFIXO_V3));
-    for (const [nome, slug] of MIGRACAO_V3) {
-      for (const k of v3) {
-        const resto = k.slice(PREFIXO_V3.length);
-        const separador = resto.lastIndexOf(":");
-        if (resto.slice(0, separador) !== nome) continue;
-        const destino = `${PREFIXO_V4}${slug}:${resto.slice(separador + 1)}`;
-        const valor = localStorage.getItem(k);
-        if (valor !== null && localStorage.getItem(destino) === null) {
-          localStorage.setItem(destino, valor);
-        }
-      }
-    }
-    for (const k of v3) localStorage.removeItem(k);
+    for (const k of antigas) localStorage.removeItem(k);
   } catch {
-    // localStorage indisponível: nada a migrar
+    // localStorage indisponível: nada a limpar
   }
 }
 
+/** Só lê; a chave v4 é criada por salvarEstado, na primeira jogada */
 export function carregarEstado(data: string, categoria: Categoria): EstadoJogo {
-  migrar();
+  limparVersoesAntigas();
   try {
     const salvo = localStorage.getItem(chave(data, categoria));
     if (salvo) {
