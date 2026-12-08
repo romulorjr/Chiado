@@ -1,11 +1,22 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-barlow);
+  --color-esmalte: var(--esmalte);
+  --color-luz: var(--luz);
+  --color-tinta: var(--tinta);
+  --color-marfim: var(--marfim);
+  --color-agulha: var(--agulha);
 }
 
-body {
-  background: #0a0a0a;
-  color: #ededed;
-  font-family: var(--font-sans), system-ui, sans-serif;
-}
+:root { --tinta: #1e1410; --marfim: #fff6e3; --agulha: #b3160f; }
+:root, .radio { --esmalte: #0f4c47; --luz: #ffd27a; --tela: repeating-linear-gradient(90deg, var(--luz) 0 3px, transparent 3px 9px); }
+.radio[data-cat="pagode"] { --esmalte: #43500f; --luz: #e9f0a0; --tela: radial-gradient(circle, transparent 2px, var(--luz) 3px 4px, transparent 5px) 0 0 / 14px 10px; }
+.radio[data-cat="sertanejo"] { --esmalte: #55321a; --luz: #f3cf9b; --tela: repeating-linear-gradient(45deg, var(--luz) 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, var(--luz) 0 2px, transparent 2px 7px); }
+.radio[data-cat="funk"] { --esmalte: #4b1d6b; --luz: #ffc2e2; --tela: repeating-linear-gradient(90deg, var(--luz) 0 10px, transparent 10px 14px, var(--luz) 14px 17px, transparent 17px 24px); }
+.radio[data-cat="trap"] { --esmalte: #14264f; --luz: #c4daff; --tela: repeating-linear-gradient(0deg, var(--luz) 0 2px, transparent 2px 4px); }
+.radio[data-cat="pop"] { --esmalte: #7c1648; --luz: #ffe27a; --tela: radial-gradient(circle, var(--luz) 3px, transparent 4px) 0 0 / 12px 10px; }
+
+body { background: #0f4c47; color: var(--marfim); font-family: var(--font-sans), system-ui, sans-serif; font-weight: 500; font-size: 18px; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--marfim); outline-offset: 2px; }
