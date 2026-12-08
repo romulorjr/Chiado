@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { TRECHOS_SEGUNDOS, formatarSegundos } from "@/lib/jogo";
-
-const DURACAO_MAXIMA = TRECHOS_SEGUNDOS[TRECHOS_SEGUNDOS.length - 1];
+import type { ReactNode } from "react";
+import Dial from "./Dial";
+import { etapaAtual, formatarSegundos } from "@/lib/jogo";
+import type { Tentativa } from "@/lib/tipos";
 
 interface PlayerProps {
   audioUrl: string;
   /** Segundos que o jogador pode ouvir agora */
   segundosLiberados: number;
+  tentativas: Tentativa[];
+  children?: ReactNode;
 }
 
 type Fase = "parado" | "carregando" | "tocando";
@@ -21,7 +24,7 @@ type Fase = "parado" | "carregando" | "tocando";
  * nenhum pedaço do trecho é "gasto" em silêncio. Isso substitui um setTimeout
  * disparado após canplay, que contaria relógio e erraria se o áudio travasse.
  */
-export default function Player({ audioUrl, segundosLiberados }: PlayerProps) {
+export default function Player({ audioUrl, segundosLiberados, tentativas, children }: PlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const frameRef = useRef<number | null>(null);
   // Cada clique em Play abre uma sessão; promessas de sessões antigas são ignoradas
@@ -102,46 +105,25 @@ export default function Player({ audioUrl, segundosLiberados }: PlayerProps) {
   }
 
   return (
-    <div className="w-full space-y-4">
+    <div className="flex w-full flex-col items-center gap-3">
       <audio ref={audioRef} src={audioUrl} preload="auto" />
-
-      {/* Barra dividida nos trechos da escada */}
-      <div className="relative h-3 w-full overflow-hidden rounded-full bg-neutral-800">
-        <div
-          className="absolute inset-y-0 left-0 bg-emerald-900"
-          style={{ width: `${(segundosLiberados / DURACAO_MAXIMA) * 100}%` }}
-        />
-        <div
-          className="absolute inset-y-0 left-0 bg-emerald-400"
-          style={{ width: `${(posicao / DURACAO_MAXIMA) * 100}%` }}
-        />
-        {TRECHOS_SEGUNDOS.slice(0, -1).map((s) => (
-          <div
-            key={s}
-            className="absolute inset-y-0 w-px bg-neutral-950"
-            style={{ left: `${(s / DURACAO_MAXIMA) * 100}%` }}
-          />
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between text-sm text-neutral-400">
-        <span>{formatarSegundos(posicao, 1)}</span>
-        <button
-          type="button"
-          onClick={tocar}
-          aria-label={fase === "parado" ? "Tocar trecho" : "Parar"}
-          className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-2xl text-neutral-950 transition hover:bg-emerald-400"
-        >
-          {fase === "carregando" ? (
-            <span className="h-6 w-6 animate-spin rounded-full border-2 border-neutral-950 border-t-transparent" />
-          ) : fase === "tocando" ? (
-            "■"
-          ) : (
-            "▶"
-          )}
-        </button>
-        <span>{formatarSegundos(segundosLiberados)}</span>
-      </div>
+      <Dial tentativas={tentativas} atual={etapaAtual(tentativas)} posicao={posicao} />
+      {children}
+      <button
+        type="button"
+        onClick={tocar}
+        aria-label={fase === "parado" ? "Tocar trecho" : "Parar"}
+        className="flex h-24 w-24 items-center justify-center rounded-full border-8 border-tinta bg-marfim text-tinta"
+      >
+        {fase === "carregando" ? (
+          <span className="h-8 w-8 animate-spin rounded-full border-4 border-tinta border-t-transparent" />
+        ) : (
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d={fase === "tocando" ? "M5 5h14v14H5z" : "M7 4l13 8-13 8z"} />
+          </svg>
+        )}
+      </button>
+      <b className="text-xl">{fase === "tocando" ? "Tocando" : "Ouvir"} {formatarSegundos(segundosLiberados)}</b>
     </div>
   );
 }
