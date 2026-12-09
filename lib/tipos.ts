@@ -83,6 +83,23 @@ export interface PedidoChute {
   categoria?: string;
 }
 
+/** Item de GET /api/ranking */
+export interface ItemRanking {
+  nome: string;
+  pontos: number;
+  posicao: number;
+}
+
+/** Corpo de POST /api/ranking */
+export interface PedidoRanking {
+  nome?: unknown;
+  pontos?: unknown;
+  categoria?: unknown;
+  data?: unknown;
+  /** Campo-isca invisível: só robôs que preenchem tudo mandam algo aqui */
+  site?: unknown;
+}
+
 /** Resposta de POST /api/chutar */
 export interface RespostaChute {
   /** Ausente quando o pedido é de desistência */

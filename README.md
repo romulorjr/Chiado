@@ -70,6 +70,11 @@ scripts/
 - **Pontos:** calculados no cliente a partir da etapa em que o jogador acertou.
 - **Abas:** MPB, Sertanejo, Pagode, Pop, Funk e Trap. A aba fica na URL (`?aba=mpb`, `sertanejo`, `pagode`, `pop`, `funk`, `trap`), então F5 e o botão voltar mantêm a aba. Sem `?aba=`, abre MPB. Um slug desconhecido, como os antigos `top-hits` e `rock-nacional`, é trocado por `?aba=mpb`. Categoria sem músicas mostra "Em breve".
 - **Progresso:** salvo no `localStorage` com a chave `songless-br:v4:<slug>:YYYY-MM-DD`, um por categoria. A chave só é criada na primeira jogada. Ao carregar a página, todas as chaves `songless-br:v2:` e `songless-br:v3:` são apagadas sem migração, porque a música do dia pode ter mudado entre as versões. O progresso é descartado automaticamente quando o catálogo de uma categoria muda, via `hashCatalogo`: o valor salvo guarda o hash da época, e um progresso com hash diferente do atual (ou sem hash) é ignorado.
+- **Ranking:** Top 10 por categoria e por dia, num Sorted Set do Upstash Redis (o antigo Vercel KV) com a chave `ranking:<categoria>:<data>`. Como a data entra na chave, o ranking zera à meia-noite UTC; cada chave expira em 8 dias.
+  - `POST /api/ranking` recebe `{ nome, pontos, categoria, data }` e devolve `{ sucesso: true }`. O apelido tem até 20 caracteres. Os pontos vêm do cliente (v1) e só passam se forem um valor possível da escada (0, 20, 40, 60, 80 ou 100). A data precisa ser um desafio ainda aberto. Cada IP entra uma vez por categoria e dia (409 na repetição, com o IP guardado só como HMAC), e há um limite de 5 envios por IP por minuto. Um campo-isca invisível descarta robôs que preenchem tudo.
+  - `GET /api/ranking?categoria=X[&data=Y]` devolve `[{ nome, pontos, posicao }]`, do maior para o menor; sem data, usa hoje. No empate, quem enviou primeiro fica na frente.
+  - Sem `KV_REST_API_URL` e `KV_REST_API_TOKEN` (ou `UPSTASH_REDIS_REST_URL`/`TOKEN`), as duas rotas respondem 503 e o jogo segue funcionando.
+  - No fim do jogo, o Resumo pede o apelido; depois de salvar, o envio fica lembrado em `songless-br:ranking:<slug>:<data>`. O painel fica fixo à direita em telas a partir de 1024px e num accordion "Ver Ranking" abaixo do jogo no celular. Ele recarrega ao trocar de aba, a cada 30s e logo depois de um envio.
 
 ## Adicionando músicas
 
@@ -104,3 +109,4 @@ Atenção: incluir ou remover uma música muda a música do dia da categoria del
 - O rate limit e o cache ficam em memória: vale por instância e zera em cold start. Ele só atrasa quem tenta todas as músicas, não impede.
 - O limite de tentativas por dia é controlado pelo cliente. Qualquer um pode chamar `/api/chutar` direto ou pedir `desistir`.
 - O IP vem de `x-forwarded-for`, que a Vercel preenche. Fora da Vercel, o cliente consegue forjar esse header.
+- Os pontos do ranking vêm do cliente. Qualquer um pode chamar `POST /api/ranking` com 100 pontos sem jogar; a validação no servidor fica para a v2. A trava por IP também deixa de fora quem divide a rede (mesmo Wi-Fi ou operadora com IP compartilhado) e deixa passar quem troca de IP.

@@ -1,8 +1,10 @@
 import Image from "next/image";
+import EnviarRanking from "./EnviarRanking";
 import { pontuacao } from "@/lib/jogo";
-import type { EstadoJogo, Revelacao } from "@/lib/tipos";
+import type { Categoria, EstadoJogo, Revelacao } from "@/lib/tipos";
 
 interface ResumoProps {
+  categoria: Categoria;
   estado: EstadoJogo;
   /** Ausente enquanto o servidor ainda não revelou (ou se falhou) */
   revelacao?: Revelacao;
@@ -15,6 +17,7 @@ function linkBuscaSpotify(titulo: string, artista: string): string {
 }
 
 export default function Resumo({
+  categoria,
   estado,
   revelacao,
   revelando,
@@ -79,6 +82,8 @@ export default function Resumo({
           </a>
         </div>
       )}
+
+      <EnviarRanking categoria={categoria} data={estado.data} pontos={pontos} />
 
       <p>Música nova todo dia às 21h (Brasília).</p>
     </section>

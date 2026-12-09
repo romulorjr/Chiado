@@ -323,6 +323,7 @@ export default function Jogo({ categoria }: JogoProps) {
         <>
         <Dial tentativas={estado.tentativas} atual={estado.status === "venceu" ? etapa : -1} />
         <Resumo
+          categoria={categoria}
           estado={estado}
           revelacao={estado.revelacao}
           revelando={enviando}

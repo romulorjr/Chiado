@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import IconeCategoria from "./IconeCategoria";
 import Jogo from "./Jogo";
+import Ranking from "./Ranking";
 import { SLUG_CATEGORIA, categoriaDoSlug, type Categoria } from "@/lib/tipos";
 
 /** Abas na ordem de exibição */
@@ -95,6 +96,8 @@ export default function JogoComAbas() {
         {/* key: trocar de aba desmonta o jogo anterior (para o áudio e limpa o estado) */}
         <Jogo key={ativa} categoria={ativa} />
       </div>
+
+      <Ranking categoria={ativa} />
     </main>
     </div>
   );
